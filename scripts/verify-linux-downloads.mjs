@@ -24,7 +24,7 @@ await writeFile(manifestPath, JSON.stringify(original));
 t.equal(parseSums(sums).get(LINUX_PACKAGES.arch), hash(arch), "sha256sum output is parsed");
 t.equal(parseSums("not a sums file").size, 0, "anything else yields no sums");
 
-const base = "https://github.com/aliihsaad/WinDock/releases/download/v0.2.3-preview.1";
+const base = "https://github.com/yeshwanthkumardomala/pairy/releases/download/v0.2.3-preview.1";
 t.ok(await addLinuxDownloads({ manifestPath, linuxDir, base, require: true }), "packages are added");
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 t.deepEqual(manifest.linux, {

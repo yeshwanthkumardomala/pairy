@@ -16,8 +16,8 @@ internal static class Program
         using var instance = new Mutex(true, smoke ? null : @"Local\WinDock.Tray", out var firstInstance);
         if (!firstInstance)
         {
-            MessageBox.Show("WinDock is already running. Find its icon in the Windows system tray.",
-                "WinDock", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("Pairy is already running. Find its icon in the Windows system tray.",
+                "Pairy", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
         using var app = new TrayApp(smoke);
@@ -76,7 +76,7 @@ internal sealed partial class TrayApp : ApplicationContext
         {
             Icon = _trayImage,
             Visible = !smoke,
-            Text = "WinDock",
+            Text = "Pairy",
             ContextMenuStrip = new ContextMenuStrip(),
         };
         _icon.ContextMenuStrip.Items.Add("Show connection info", null, (_, _) => ShowInfo());
@@ -98,7 +98,7 @@ internal sealed partial class TrayApp : ApplicationContext
         _downloadUpdate = new ToolStripMenuItem("Download update…", null, (_, _) => OpenRelease(_availableUpdate?.ReleasePage)) { Visible = false };
         _icon.ContextMenuStrip.Items.Add(_checkUpdates);
         _icon.ContextMenuStrip.Items.Add(_downloadUpdate);
-        _icon.ContextMenuStrip.Items.Add("Quit WinDock", null, async (_, _) => { if (await StopRecording()) ExitThread(); });
+        _icon.ContextMenuStrip.Items.Add("Quit Pairy", null, async (_, _) => { if (await StopRecording()) ExitThread(); });
         _icon.DoubleClick += (_, _) => ShowInfo();
         _icon.BalloonTipClicked += (_, _) => { if (_balloonFiles) OpenTransfers(); else if (_balloonRelease is { } page) OpenRelease(page); };
         _updateTimer.Tick += async (_, _) => { _updateTimer.Stop(); await CheckUpdates(false); };
@@ -130,7 +130,7 @@ internal sealed partial class TrayApp : ApplicationContext
     private static Icon LoadTrayIcon()
     {
         using var stream = typeof(TrayApp).Assembly.GetManifestResourceStream("WinDock.Tray.WinDock.ico")
-            ?? throw new InvalidOperationException("The WinDock tray icon is missing.");
+            ?? throw new InvalidOperationException("The Pairy tray icon is missing.");
         using var source = new Icon(stream, SystemInformation.SmallIconSize);
         return (Icon)source.Clone();
     }
@@ -208,19 +208,19 @@ internal sealed partial class TrayApp : ApplicationContext
         _portNotice = "";
         _recording = false;
         _stopRecording.Enabled = false;
-        _icon.Text = "WinDock — not running";
+        _icon.Text = "Pairy — not running";
         _captureTimer.Stop();
         RefreshConnectionInfo();
-        if (MessageBox.Show($"WinDock could not run its server.\n\n{message}\n\nOpen Server port settings? You can also open them later from the tray menu.",
-            "WinDock", MessageBoxButtons.YesNo, MessageBoxIcon.Error) == DialogResult.Yes) ConfigureServerPort();
+        if (MessageBox.Show($"Pairy could not run its server.\n\n{message}\n\nOpen Server port settings? You can also open them later from the tray menu.",
+            "Pairy", MessageBoxButtons.YesNo, MessageBoxIcon.Error) == DialogResult.Yes) ConfigureServerPort();
     }
 
     private void ConfigureServerPort()
     {
         if (!ServerPortDialog.Show()) return;
         if (_server is null || _endpoint == "not running") { StartServer(); return; }
-        MessageBox.Show("Port setting saved. Quit WinDock from its tray menu and reopen it to apply the change, then find your PC again on the phone.",
-            "WinDock", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show("Port setting saved. Quit Pairy from its tray menu and reopen it to apply the change, then find your PC again on the phone.",
+            "Pairy", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private void ReadBanner(string? line)
@@ -237,11 +237,11 @@ internal sealed partial class TrayApp : ApplicationContext
         if (!pin.Success) return;
         _pin = pin.Groups[1].Value;
         RefreshConnectionInfo();
-        _icon.Text = "WinDock — running";
+        _icon.Text = "Pairy — running";
         if (!_smoke) _captureTimer.Start();
         if (!_smoke)
         {
-            ShowBalloon("WinDock is running", $"{_endpoint}\nPIN {_pin}");
+            ShowBalloon("Pairy is running", $"{_endpoint}\nPIN {_pin}");
             if (!_startupCheckScheduled) { _startupCheckScheduled = true; _updateTimer.Start(); }
         }
     }
@@ -264,8 +264,8 @@ internal sealed partial class TrayApp : ApplicationContext
         catch (OperationCanceledException) when (_stopping) { }
         catch (Exception)
         {
-            if (!_stopping) MessageBox.Show("Could not reopen pairing. Check that WinDock is running and try again.",
-                "WinDock", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!_stopping) MessageBox.Show("Could not reopen pairing. Check that Pairy is running and try again.",
+                "Pairy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -291,18 +291,18 @@ internal sealed partial class TrayApp : ApplicationContext
             var form = new PairingWindow(new PairingClient(uri), () => {
                 // Keep the existing local management tools available on explicit request.
                 try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); }
-                catch (Exception) { MessageBox.Show("Couldn't open the local connection tools. Try again in a moment.", "WinDock"); }
+                catch (Exception) { MessageBox.Show("Couldn't open the local connection tools. Try again in a moment.", "Pairy"); }
             }) { Icon = _trayImage };
             form.FormClosed += (_, _) => _pairingWindow = null;
             _pairingWindow = form; form.Show();
         }
-        else MessageBox.Show("Secure pairing is starting. Try again in a moment. If it stays unavailable, check WinDock's connection diagnostics.", "WinDock");
+        else MessageBox.Show("Secure pairing is starting. Try again in a moment. If it stays unavailable, check Pairy's connection diagnostics.", "Pairy");
     }
 
     private void ShowInfo()
     {
         if (_connectionWindow is { IsDisposed: false }) { RefreshConnectionInfo(); _connectionWindow.Activate(); return; }
-        var form = new Form { Text = "WinDock", AutoScaleMode = AutoScaleMode.Dpi,
+        var form = new Form { Text = "Pairy", AutoScaleMode = AutoScaleMode.Dpi,
             ClientSize = new Size(520, 480), MinimumSize = new Size(520, 500),
             StartPosition = FormStartPosition.CenterScreen, MaximizeBox = false };
         var panel = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(24), ColumnCount = 1, RowCount = 5 };
@@ -311,7 +311,7 @@ internal sealed partial class TrayApp : ApplicationContext
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        panel.Controls.Add(new Label { Text = "WinDock " + UpdateChecker.InstalledVersion, AutoSize = true,
+        panel.Controls.Add(new Label { Text = "Pairy " + UpdateChecker.InstalledVersion, AutoSize = true,
             Font = new Font(SystemFonts.MessageBoxFont!, FontStyle.Bold), Margin = new Padding(0, 0, 0, 16) });
         _connectionDetails = new Label { AutoSize = true, Dock = DockStyle.Fill };
         RefreshConnectionInfo(); panel.Controls.Add(_connectionDetails);
@@ -382,19 +382,19 @@ internal sealed partial class TrayApp : ApplicationContext
             {
                 _availableUpdate = result.Status == UpdateStatus.Available ? result : null;
                 _downloadUpdate.Visible = _availableUpdate is not null;
-                _downloadUpdate.Text = "Download WinDock " + result.Version + "…";
+                _downloadUpdate.Text = "Download Pairy " + result.Version + "…";
             }
             if (!result.ShouldNotify(interactive)) return;
             if (result.Status == UpdateStatus.Available)
             {
-                if (!interactive) ShowBalloon("WinDock update available", $"Version {result.Version} is ready. Click to open the WinDock download page.", result.ReleasePage);
-                else if (MessageBox.Show($"WinDock {result.Version} is available.\nYou have {UpdateChecker.InstalledVersion}.\n\nOpen the WinDock download page? Download the installer, quit WinDock, then run it. Your dock settings are kept.",
-                    "WinDock update", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes) OpenRelease(result.ReleasePage);
+                if (!interactive) ShowBalloon("Pairy update available", $"Version {result.Version} is ready. Click to open the Pairy download page.", result.ReleasePage);
+                else if (MessageBox.Show($"Pairy {result.Version} is available.\nYou have {UpdateChecker.InstalledVersion}.\n\nOpen the Pairy download page? Download the installer, quit Pairy, then run it. Your dock settings are kept.",
+                    "Pairy update", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes) OpenRelease(result.ReleasePage);
             }
             else MessageBox.Show(result.Status == UpdateStatus.Current
                 ? $"You’re up to date.\nInstalled version: {UpdateChecker.InstalledVersion}"
                 : "Couldn’t check for updates. Check your internet connection and try again. You can also find downloads at windock.vercel.app/#download.",
-                "WinDock updates", MessageBoxButtons.OK, result.Status == UpdateStatus.Current ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+                "Pairy updates", MessageBoxButtons.OK, result.Status == UpdateStatus.Current ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
         }
         finally
         {
@@ -410,7 +410,7 @@ internal sealed partial class TrayApp : ApplicationContext
     {
         if (page is null) return;
         try { Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true }); }
-        catch (Exception ex) { MessageBox.Show($"Couldn’t open your browser. Visit {page}\n\n{ex.Message}", "WinDock updates", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        catch (Exception ex) { MessageBox.Show($"Couldn’t open your browser. Visit {page}\n\n{ex.Message}", "Pairy updates", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
 
     private void CopyUrl()
@@ -433,8 +433,8 @@ internal sealed partial class TrayApp : ApplicationContext
             var phase = document.RootElement.GetProperty("phase").GetString();
             var active = phase is "starting" or "recording" or "stopping";
             _stopRecording.Enabled = active && phase != "stopping";
-            _icon.Text = active ? "WinDock — screen recording" : "WinDock — running";
-            if (active && !_recording) ShowBalloon("Screen recording started", "Your main monitor is being recorded without audio. Right-click WinDock to stop.");
+            _icon.Text = active ? "Pairy — screen recording" : "Pairy — running";
+            if (active && !_recording) ShowBalloon("Screen recording started", "Your main monitor is being recorded without audio. Right-click Pairy to stop.");
             _recording = active;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException) { }
@@ -452,7 +452,7 @@ internal sealed partial class TrayApp : ApplicationContext
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            MessageBox.Show("Could not save the recording. Check the connection and try stopping again before quitting.", "WinDock", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("Could not save the recording. Check the connection and try stopping again before quitting.", "Pairy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
     }
@@ -460,9 +460,9 @@ internal sealed partial class TrayApp : ApplicationContext
     {
         var root = Environment.GetFolderPath(video ? Environment.SpecialFolder.MyVideos : Environment.SpecialFolder.MyPictures);
         if (string.IsNullOrEmpty(root)) root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), video ? "Videos" : "Pictures");
-        var folder = signature ? Path.Combine(root, "WinDock", "Signatures") : Path.Combine(root, "WinDock");
+        var folder = signature ? Path.Combine(root, "Pairy", "Signatures") : Path.Combine(root, "Pairy");
         try { Directory.CreateDirectory(folder); Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true }); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "WinDock captures", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "Pairy captures", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
 
     protected override void Dispose(bool disposing)

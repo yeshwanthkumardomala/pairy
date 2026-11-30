@@ -10,14 +10,14 @@
 #endif
 
 [Setup]
-AppId={{A5613067-949D-4D26-B81D-8FD6328D8A7A}
-AppName=WinDock
+AppId={{7E4C2B9A-31D5-4F6E-9A27-5C8B1D0E3F42}
+AppName=Pairy
 AppVersion={#AppVersion}
-AppPublisher=AliDevLab
-AppPublisherURL=https://github.com/aliihsaad/WinDock
-AppSupportURL=https://github.com/aliihsaad/WinDock/issues
-DefaultDirName={localappdata}\Programs\WinDock
-DefaultGroupName=WinDock
+AppPublisher=Pairy contributors
+AppPublisherURL=https://github.com/yeshwanthkumardomala/pairy
+AppSupportURL=https://github.com/yeshwanthkumardomala/pairy/issues
+DefaultDirName={localappdata}\Programs\Pairy
+DefaultGroupName=Pairy
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -28,21 +28,21 @@ DisableReadyPage=yes
 WizardStyle=modern dark
 SetupIconFile=..\tray\Assets\WinDock.ico
 UninstallDisplayIcon={app}\WinDockTray.exe
-UninstallDisplayName=WinDock
+UninstallDisplayName=Pairy
 OutputDir={#OutputDir}
-OutputBaseFilename=WinDockSetup
+OutputBaseFilename=PairySetup
 Compression=lzma2
 SolidCompression=yes
-SetupMutex=Local\WinDock.Setup
+SetupMutex=Local\Pairy.Setup
 AppMutex=Local\WinDock.Tray
 CloseApplications=yes
 RestartApplications=no
 VersionInfoVersion={#AppVersion}
-VersionInfoDescription=WinDock Setup
+VersionInfoDescription=Pairy Setup
 
 [Tasks]
 Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
-Name: autostart; Description: "Start WinDock when I sign in to Windows"; Flags: unchecked
+Name: autostart; Description: "Start Pairy when I sign in to Windows"; Flags: unchecked
 
 [Files]
 Source: "{#PackageDir}\WinDockTray.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -60,8 +60,8 @@ Source: "{#PackageDir}\public\*"; DestDir: "{app}\public"; Flags: ignoreversion 
 Source: "{#PackageDir}\node_modules\*"; DestDir: "{app}\node_modules"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.log,*.pdb"
 
 [Icons]
-Name: "{autoprograms}\WinDock"; Filename: "{app}\WinDockTray.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\WinDock"; Filename: "{app}\WinDockTray.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autoprograms}\Pairy"; Filename: "{app}\WinDockTray.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\Pairy"; Filename: "{app}\WinDockTray.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "WinDock"; ValueData: """{app}\WinDockTray.exe"""; Flags: uninsdeletevalue; Tasks: autostart

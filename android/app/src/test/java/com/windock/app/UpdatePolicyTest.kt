@@ -4,7 +4,7 @@ import org.junit.Test
 
 class UpdatePolicyTest {
     private fun update(release: String = "0.2.4-preview.1", apk: String = "0.2.4-preview.1", code: Int = 5, installed: Int = 5,
-                       url: String = UpdatePolicy.RELEASES + "/download/v" + release + "/WinDock-android-debug.apk") =
+                       url: String = UpdatePolicy.RELEASES + "/download/v" + release + "/Pairy-android.apk") =
         UpdatePolicy.evaluate(release, apk, code, url, installed)
     @Test fun installedApkAndPcOnlyReleaseStayCurrent() {
         assertEquals("current", update().status)
@@ -15,10 +15,10 @@ class UpdatePolicyTest {
         val result = update(release = "0.2.6-preview.1", apk = "0.2.5-preview.1", code = 6)
         assertEquals("available", result.status)
         assertEquals("0.2.5-preview.1", result.version)
-        assertEquals("https://windock.vercel.app/#download", result.releasePage)
+        assertEquals("https://github.com/yeshwanthkumardomala/pairy/releases/latest", result.releasePage)
     }
     @Test fun untrustedOrMalformedDownloadsAreRejected() {
-        for (url in listOf("http://github.com/aliihsaad/WinDock/releases/download/v0.2.4-preview.1/WinDock-android-debug.apk",
+        for (url in listOf("http://github.com/yeshwanthkumardomala/pairy/releases/download/v0.2.4-preview.1/Pairy-android.apk",
             "https://evil.example/update.apk", UpdatePolicy.RELEASES + "/download/v0.2.4-preview.1/other.apk")) {
             assertThrows(IllegalArgumentException::class.java) { update(url = url) }
         }

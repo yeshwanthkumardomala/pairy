@@ -1,6 +1,6 @@
 {
-  "name": "WinDock",
-  "short_name": "WinDock",
+  "name": "Pairy",
+  "short_name": "Pairy",
   "description": "Remote app dock and control surface for your PC.",
   "start_url": "/",
   "scope": "/",

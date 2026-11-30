@@ -15,7 +15,7 @@ internal static class ServerPortDialog
         if (saved is null && int.TryParse(inherited, out var environmentPort) && environmentPort is >= 1 and <= 65535)
             selectedPort = environmentPort;
 
-        using var form = new Form { Text = "WinDock — Server port", AutoScaleMode = AutoScaleMode.Dpi,
+        using var form = new Form { Text = "Pairy — Server port", AutoScaleMode = AutoScaleMode.Dpi,
             ClientSize = new Size(510, 325), FormBorderStyle = FormBorderStyle.FixedDialog,
             StartPosition = FormStartPosition.CenterScreen, MinimizeBox = false, MaximizeBox = false };
         var panel = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(24), ColumnCount = 1, RowCount = 5 };
@@ -43,7 +43,7 @@ internal static class ServerPortDialog
                 form.DialogResult = DialogResult.OK;
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
-            { MessageBox.Show("Could not save the port setting.\n\n" + ex.Message, "WinDock", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+            { MessageBox.Show("Could not save the port setting.\n\n" + ex.Message, "Pairy", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         };
         buttons.Controls.Add(cancel); buttons.Controls.Add(save);
         panel.Controls.Add(description); panel.Controls.Add(options); panel.Controls.Add(details); panel.Controls.Add(buttons);

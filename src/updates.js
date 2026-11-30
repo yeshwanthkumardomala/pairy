@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 
-export const DOWNLOADS_PAGE_URL = "https://windock.vercel.app/#download";
-export const RELEASES_URL = "https://github.com/aliihsaad/WinDock/releases";
-export const MANIFEST_URL = "https://windock.vercel.app/downloads.json";
+export const DOWNLOADS_PAGE_URL = "https://github.com/yeshwanthkumardomala/pairy/releases/latest";
+export const RELEASES_URL = "https://github.com/yeshwanthkumardomala/pairy/releases";
+export const MANIFEST_URL = "https://raw.githubusercontent.com/yeshwanthkumardomala/pairy/main/website/downloads.json";
 export const INSTALLED_VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url))).releaseVersion;
 const LIMIT = 64 * 1024;
 
@@ -32,7 +32,7 @@ export function parseUpdateManifest(manifest, installedVersion, platform) {
   if (manifest.available !== true) throw new Error("Release unavailable");
   const base = RELEASES_URL + "/download/v" + version + "/";
   if (platform === "windows") {
-    if (manifest.windows?.url !== base + "WinDockSetup.exe") throw new Error("Unexpected installer");
+    if (manifest.windows?.url !== base + "PairySetup.exe") throw new Error("Unexpected installer");
   } else if (platform === "linux") {
     if (manifest.linux?.arch?.url !== base + "WinDock-linux-x64.pkg.tar.zst" ||
         manifest.linux?.debian?.url !== base + "WinDock-linux-amd64.deb") throw new Error("Unexpected package");

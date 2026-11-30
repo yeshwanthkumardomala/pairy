@@ -20,4 +20,4 @@ if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Installer version must have t
 New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null
 & $Compiler "/DAppVersion=$version" "/DPackageDir=$packageRoot" "/DOutputDir=$outputRoot" (Join-Path $projectRoot 'native\installer\WinDock.iss')
 if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed ($LASTEXITCODE)" }
-Write-Output "Windows installer ready: $outputRoot\WinDockSetup.exe"
+Write-Output "Windows installer ready: $outputRoot\PairySetup.exe"

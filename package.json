@@ -1,11 +1,11 @@
 {
-  "name": "windock",
-  "version": "0.3.2",
-  "releaseVersion": "0.3.2",
+  "name": "pairy",
+  "version": "1.0.0",
+  "releaseVersion": "1.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Remote app dock and control surface for a Windows PC, driven from a phone on the same LAN.",
+  "description": "Pairy: one phone app for your PCs. Dock, touchpad, live stats, AI coding sessions with Allow/Deny prompts, Control Deck macros, automation and more. Merged from WinDock, Tara, Hubuddy and PhoneBox.",
   "scripts": {
     "start": "node server.js",
     "website": "node scripts/website-server.mjs",

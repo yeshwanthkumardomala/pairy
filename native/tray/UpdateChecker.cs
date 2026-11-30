@@ -50,12 +50,12 @@ internal sealed record UpdateResult(UpdateStatus Status, string? Version = null,
 
 internal sealed class UpdateChecker(HttpClient http, string installedVersion)
 {
-    internal const string ManifestUrl = "https://windock.vercel.app/downloads.json";
-    internal const string DownloadsPageUrl = "https://windock.vercel.app/#download";
-    internal const string ReleasesUrl = "https://github.com/aliihsaad/WinDock/releases";
+    internal const string ManifestUrl = "https://raw.githubusercontent.com/yeshwanthkumardomala/pairy/main/website/downloads.json";
+    internal const string DownloadsPageUrl = "https://github.com/yeshwanthkumardomala/pairy/releases/latest";
+    internal const string ReleasesUrl = "https://github.com/yeshwanthkumardomala/pairy/releases";
     internal static string InstalledVersion => (typeof(UpdateChecker).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-        ?? "0.3.2").Split('+')[0];
+        ?? "1.0.0").Split('+')[0];
 
     public async Task<UpdateResult> CheckAsync(CancellationToken cancellationToken = default)
     {
@@ -88,7 +88,7 @@ internal sealed class UpdateChecker(HttpClient http, string installedVersion)
         var latest = ReleaseVersion.Parse(version.GetString()!);
         // The feed can only announce this repository's tagged Windows installer.
         var releasePage = DownloadsPageUrl;
-        if (url.GetString() != ReleasesUrl + "/download/v" + latest.Text + "/WinDockSetup.exe")
+        if (url.GetString() != ReleasesUrl + "/download/v" + latest.Text + "/PairySetup.exe")
             throw new InvalidDataException("Unexpected download location.");
         return latest.CompareTo(ReleaseVersion.Parse(installedVersion)) > 0
             ? new(UpdateStatus.Available, latest.Text, new Uri(releasePage))

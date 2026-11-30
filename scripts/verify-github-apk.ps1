@@ -1,5 +1,5 @@
 param(
-    [string]$Apk = 'artifacts/WinDock-android-debug.apk',
+    [string]$Apk = 'artifacts/Pairy-android.apk',
     [string]$AndroidSdk = $env:ANDROID_HOME,
     [string]$ExpectedVersion = '',
     [int]$ExpectedCode = 12

@@ -25,7 +25,7 @@ class UpdatesTest {
     private val device = UiDevice.getInstance(instrumentation)
     private val context = instrumentation.targetContext
     private fun button(id: String) = device.wait(Until.findObject(By.res("com.windock.app", id)), 5000).also { assertNotNull(id, it) }
-    private fun manifest(code: String = "5", version: String = "0.2.4-preview.1", url: String = UpdatePolicy.RELEASES + "/download/v0.2.4-preview.1/WinDock-android-debug.apk") =
+    private fun manifest(code: String = "5", version: String = "0.2.4-preview.1", url: String = UpdatePolicy.RELEASES + "/download/v0.2.4-preview.1/Pairy-android.apk") =
         """{"available":true,"version":"0.2.4-preview.1","android":{"versionCode":$code,"versionName":"$version","url":"$url"}}"""
     @Test fun apkManifestRejectsMalformedMetadataAndDistinguishesVersions() {
         assertEquals("current", AppUpdates.parseManifest(manifest(), 5).status)
@@ -46,7 +46,7 @@ class UpdatesTest {
         assertEquals(result != "You’re up to date.", device.hasObject(By.res("com.windock.app", "update_download")))
     }
     @Test fun legacyPublicFeedUsesTheActualShippedApkCode() {
-        val body = """{"available":true,"version":"0.2.4-preview.1","android":{"url":"${UpdatePolicy.RELEASES}/download/v0.2.4-preview.1/WinDock-android-debug.apk"}}"""
+        val body = """{"available":true,"version":"0.2.4-preview.1","android":{"url":"${UpdatePolicy.RELEASES}/download/v0.2.4-preview.1/Pairy-android.apk"}}"""
         assertEquals("current", AppUpdates.parseManifest(body, 7).status)
         assertEquals("available", AppUpdates.parseManifest(body, 4).status)
         assertThrows(Exception::class.java) { AppUpdates.parseManifest(body.replace("0.2.4-preview.1", "9.0.0"), 7) }

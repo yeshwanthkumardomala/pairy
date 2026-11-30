@@ -1,6 +1,6 @@
 export function updateStatusText(result) {
   if (result.status === "current") return "You’re up to date.";
-  if (result.status === "available") return "WinDock " + result.latestVersion + " is available.";
+  if (result.status === "available") return "Pairy " + result.latestVersion + " is available.";
   if (result.status === "failed") return "Couldn’t check for updates. Check your internet connection and try again.";
   return "Check for the latest release when you’re ready.";
 }
@@ -16,7 +16,7 @@ export function createUpdates({ api, get = id => document.getElementById(id), an
     const version = result.latestVersion;
     const safe = typeof version === "string" && version.length <= 100 && /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/.test(version);
     link.hidden = busy || result.status !== "available" || !safe;
-    link.href = "https://windock.vercel.app/#download";
+    link.href = "https://github.com/yeshwanthkumardomala/pairy/releases/latest";
   }
   async function load(manual) {
     if (busy) return;
@@ -28,7 +28,7 @@ export function createUpdates({ api, get = id => document.getElementById(id), an
   check.addEventListener("click", () => load(true));
   link.addEventListener("click", event => {
     if (typeof android?.openPcRelease === "function") { event.preventDefault(); android.openPcRelease(result.latestVersion); }
-    else if (android) { event.preventDefault(); status.textContent = "Open windock.vercel.app on your PC to download the update."; }
+    else if (android) { event.preventDefault(); status.textContent = "Open the Pairy releases page on your PC to download the update."; }
   });
   if (typeof android?.showUpdates === "function" && typeof android?.getAppVersion === "function") {
     get("updates-android").hidden = false;

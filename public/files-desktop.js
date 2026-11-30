@@ -24,7 +24,7 @@ async function refresh() {
       if(batch.files.some(f=>['ready','sending','uploaded'].includes(f.status))){const cancel=document.createElement('button');cancel.textContent='Cancel batch';cancel.addEventListener('click',()=>act('/cancel',{id:batch.id}));section.append(cancel);}
       list.append(section);
     }
-    if(!value.batches.length)list.textContent='Choose files in WinDock on your phone, or Share → WinDock from another app.';
+    if(!value.batches.length)list.textContent='Choose files in Pairy on your phone, or Share → Pairy from another app.';
   }catch(error){$('status').textContent=error.message;}finally{refreshing=false;}
 }
 async function act(path,body){try{await request(path,body);$('status').textContent=path==='/open'?'Receive folder opened.':'Receive settings updated.';await refresh();}catch(error){$('status').textContent=error.message;}}

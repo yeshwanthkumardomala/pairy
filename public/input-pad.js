@@ -119,7 +119,7 @@ export function createInputPad({ api, notify, WebSocketClass = WebSocket, storag
       clipboard.configure(status.clipboard);
       demo = Boolean(status.demo);
       if (demo) setStatus("Demo only · No cursor control or files saved.");
-      if (!available) { connecting = false; unsupported = true; setStatus("Touchpad and signature saving need an updated WinDock on your PC."); paint(); return; }
+      if (!available) { connecting = false; unsupported = true; setStatus("Touchpad and signature saving need an updated Pairy on your PC."); paint(); return; }
       if (mode !== "touchpad") connecting = false;
       paint();
       if (mode !== "touchpad") return;

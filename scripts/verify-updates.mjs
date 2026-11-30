@@ -7,7 +7,7 @@ const t = createChecker("updates");
 const traySource=readFileSync(new URL("../native/tray/WinDockTray.csproj",import.meta.url),"utf8");
 t.equal(INSTALLED_VERSION,traySource.match(/<InformationalVersion>([^<]+)<\/InformationalVersion>/)?.[1],"host and native Windows versions agree");
 const manifest = (version = "0.2.4-preview.1") => ({ available: true, version,
-  windows: { url: RELEASES_URL + "/download/v" + version + "/WinDockSetup.exe" },
+  windows: { url: RELEASES_URL + "/download/v" + version + "/PairySetup.exe" },
   linux: { arch: { url: RELEASES_URL + "/download/v" + version + "/WinDock-linux-x64.pkg.tar.zst" },
     debian: { url: RELEASES_URL + "/download/v" + version + "/WinDock-linux-amd64.deb" } } });
 for (const [a,b,expected] of [["0.2.4-preview.1","0.2.4-preview.1",0], ["0.2.4-preview.10","0.2.4-preview.2",1],
@@ -20,7 +20,7 @@ for (const platform of ["windows","linux"]) {
   t.equal(parseUpdateManifest(manifest(),INSTALLED_VERSION,platform).status,"current",platform + " current");
   const nextMajor = Number(INSTALLED_VERSION.split(".")[0]) + 1;
   t.equal(parseUpdateManifest(manifest(`${nextMajor}.0.0-preview.1`),INSTALLED_VERSION,platform).status,"available",platform + " newer");
-  t.equal(parseUpdateManifest(manifest(`${nextMajor}.0.0-preview.1`),INSTALLED_VERSION,platform).releasePage,"https://windock.vercel.app/#download",platform + " offers the website download section");
+  t.equal(parseUpdateManifest(manifest(`${nextMajor}.0.0-preview.1`),INSTALLED_VERSION,platform).releasePage,"https://github.com/yeshwanthkumardomala/pairy/releases/latest",platform + " offers the website download section");
 }
 t.throws(() => parseUpdateManifest({...manifest(),available:false},INSTALLED_VERSION,"windows"),"unpublished feed rejected");
 t.throws(() => parseUpdateManifest({...manifest(),windows:{url:"https://evil.example/a.exe"}},INSTALLED_VERSION,"windows"),"arbitrary executable URL rejected");
@@ -73,7 +73,7 @@ t.ok(get("updates-version").textContent.includes(INSTALLED_VERSION),"installed v
 answer={status:"available",installedVersion:INSTALLED_VERSION,latestVersion:"0.3.0-preview.1",releasePage:"https://evil.example"};
 await get("updates-check").handlers.click();await flush();
 t.equal(get("updates-download").hidden,false,"newer release reveals download action");
-t.equal(get("updates-download").href,"https://windock.vercel.app/#download","UI opens official website despite response-provided URL");
+t.equal(get("updates-download").href,"https://github.com/yeshwanthkumardomala/pairy/releases/latest","UI opens official website despite response-provided URL");
 fail=true;await get("updates-check").handlers.click();await flush();
 t.equal(get("updates-download").hidden,true,"failed recheck clears stale download state");
 t.ok(get("updates-status").textContent.includes("Couldn’t check"),"failure is visible");

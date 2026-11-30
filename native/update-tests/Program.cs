@@ -6,7 +6,7 @@ var checks = 0;
 void Check(bool ok, string message) { checks++; if (!ok) throw new Exception(message); }
 string Manifest(string version, string? url = null) => JsonSerializer.Serialize(new {
     version, available = true,
-    windows = new { url = url ?? $"https://github.com/aliihsaad/WinDock/releases/download/v{version}/WinDockSetup.exe" },
+    windows = new { url = url ?? $"https://github.com/yeshwanthkumardomala/pairy/releases/download/v{version}/PairySetup.exe" },
 });
 int Compare(string a, string b) => ReleaseVersion.Parse(a).CompareTo(ReleaseVersion.Parse(b));
 Check(Compare("0.2.2-preview.1", "0.2.1-preview.1") > 0, "new patch is newer");
@@ -22,14 +22,14 @@ foreach (var invalid in new[] { "", "v0.2.1", "0.2", "01.2.1", "0.2.1-preview.01
 }
 var newer = UpdateChecker.ParseManifest(Manifest("0.2.2-preview.1"), "0.2.1-preview.1");
 Check(newer.Status == UpdateStatus.Available, "new release found");
-Check(newer.ReleasePage?.AbsoluteUri == "https://windock.vercel.app/#download", "opens official website download section");
+Check(newer.ReleasePage?.AbsoluteUri == "https://github.com/yeshwanthkumardomala/pairy/releases/latest", "opens official website download section");
 Check(newer.ShouldNotify(false), "startup notifies about a newer release");
 foreach (var version in new[] { "0.2.0-preview.1", "0.2.1-preview.1" }) {
     var current = UpdateChecker.ParseManifest(Manifest(version), "0.2.1-preview.1");
     Check(current.Status == UpdateStatus.Current && !current.ShouldNotify(false), "startup stays quiet without a newer release");
     Check(current.ShouldNotify(true), "manual check reports up-to-date status");
 }
-foreach (var invalid in new[] { "{}", "[]", "{\"available\":false}", Manifest("0.2.2", "https://evil.test/installer.exe"), Manifest("0.2.2", "https://github.com/other/repo/releases/download/v0.2.2/WinDockSetup.exe") }) {
+foreach (var invalid in new[] { "{}", "[]", "{\"available\":false}", Manifest("0.2.2", "https://evil.test/installer.exe"), Manifest("0.2.2", "https://github.com/other/repo/releases/download/v0.2.2/PairySetup.exe") }) {
     try { UpdateChecker.ParseManifest(invalid, "0.2.1-preview.1"); throw new Exception("Accepted unsafe manifest"); }
     catch (InvalidDataException) { checks++; }
 }

@@ -17,7 +17,7 @@ export async function buildWebsiteDemo() {
   html = replaceOnce(html, 'src="/app.js"', 'src="./app.js"');
   html = replaceOnce(html, 'src="/performance.js"', 'src="./performance.js" data-memory-only');
   html = replaceOnce(html, 'src="/appearance.js"', 'src="./appearance.js" data-memory-only');
-  html = replaceOnce(html, '<title>WinDock</title>', '<title>WinDock interactive preview</title>');
+  html = replaceOnce(html, '<title>Pairy</title>', '<title>Pairy interactive preview</title>');
   html = replaceOnce(html, 'Main monitor · Saved on your PC', 'Demo · Nothing is captured or saved');
   html = replaceOnce(html, 'Recordings stop after 60 minutes.<span', 'In the app, captures are saved to your PC.<span');
   html = replaceOnce(html, '>Paste to PC</button>', '>Try paste</button>');

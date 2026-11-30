@@ -78,7 +78,7 @@ async function call(path, { method = "GET", body, origin = base, withCookie = tr
 const health = await call("/health");
 t.equal(health.status, 200, "GET /health is public and returns 200");
 t.equal(health.json.ok, true, "health reports ok");
-t.equal(health.json.app, "windock", "health identifies WinDock to discovery clients");
+t.equal(health.json.app, "windock", "health identifies Pairy to discovery clients");
 t.equal(health.json.hostName, "Test Desk PC", "public health exposes a friendly PC name before pairing");
 t.equal(health.json.platform, "windows", "health names the active provider");
 t.ok(/^[0-9a-f-]{36}$/.test(health.json.hostId), "health publishes a non-secret host identity");
@@ -96,7 +96,7 @@ t.ok(/^[0-9a-f-]{36}$/.test(await hostIdentity(join(otherPath + '.host-id', 'not
 // ---- static ----
 const index = await call("/");
 t.equal(index.status, 200, "GET / serves the PWA shell");
-t.ok(index.text.includes("<title>WinDock</title>"), "the shell carries the app title");
+t.ok(index.text.includes("<title>Pairy</title>"), "the shell carries the app title");
 t.equal(index.headers.get("x-content-type-options"), "nosniff", "static responses set nosniff");
 const manifest = await call("/manifest.webmanifest");
 t.equal(manifest.status, 200, "the manifest is served");

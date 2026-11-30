@@ -4,9 +4,9 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 $artifactsRoot = [IO.Path]::GetFullPath((Join-Path $projectRoot 'artifacts'))
 $installRoot = Join-Path $artifactsRoot ('installer-smoke-' + [guid]::NewGuid().ToString('N'))
 if (-not $installRoot.StartsWith($artifactsRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Test path escaped artifacts.' }
-$setupPath = Join-Path $artifactsRoot 'installer\WinDockSetup.exe'
-$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{A5613067-949D-4D26-B81D-8FD6328D8A7A}_is1'
-$shortcutPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'WinDock.lnk'
+$setupPath = Join-Path $artifactsRoot 'installer\PairySetup.exe'
+$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{7E4C2B9A-31D5-4F6E-9A27-5C8B1D0E3F42}_is1'
+$shortcutPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'Pairy.lnk'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (Test-Path -LiteralPath $uninstallKey) { throw 'An installed WinDock already exists; refusing to replace it during testing.' }
 if (Test-Path -LiteralPath $shortcutPath) { throw 'An existing WinDock Start menu shortcut would conflict with this test.' }
