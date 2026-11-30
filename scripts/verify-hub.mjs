@@ -4,6 +4,7 @@ import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { createChecker } from "./lib/assert.mjs";
 import { createApp } from "../server.js";
 import { createWindowsProvider } from "../src/platform/windows.js";
@@ -99,13 +100,14 @@ try {
   t.equal((await call(`/api/hub/approvals/${list[0].id}`, { method: "POST", body: { decision: "deny" } })).status, 404, "decision cannot be replayed");
 
   // The real hook script translates the decision for Claude Code.
-  const hook = spawn(process.execPath, [new URL("../src/pairy-claude-hook.mjs", import.meta.url).pathname], { env: { ...process.env, PAIRY_PORT: String(app.server.address().port) } });
+  const hook = spawn(process.execPath, [fileURLToPath(new URL("../src/pairy-claude-hook.mjs", import.meta.url))], { env: { ...process.env, PAIRY_PORT: String(app.server.address().port) } });
   let hookOut = ""; hook.stdout.on("data", d => { hookOut += d; });
   hook.stdin.end(JSON.stringify({ tool_name: "Write", tool_input: { file_path: "/tmp/x" }, cwd: "/w" }));
-  for (let i = 0; i < 80 && !(list = (await call("/api/hub/approvals")).json.approvals).length; i++) await new Promise(r => setTimeout(r, 25));
-  await call(`/api/hub/approvals/${list[0].id}`, { method: "POST", body: { decision: "deny" } });
-  await new Promise(r => hook.on("close", r));
-  t.equal(JSON.parse(hookOut).hookSpecificOutput?.permissionDecision, "deny", "hook prints a PreToolUse deny");
+  for (let i = 0; i < 200 && !(list = (await call("/api/hub/approvals")).json.approvals).length; i++) await new Promise(r => setTimeout(r, 25));
+  t.equal(list.length, 1, "hook script raised an approval");
+  if (list[0]) await call(`/api/hub/approvals/${list[0].id}`, { method: "POST", body: { decision: "deny" } });
+  await new Promise(r => hook.exitCode !== null ? r() : hook.on("close", r));
+  t.equal((hookOut ? JSON.parse(hookOut) : {}).hookSpecificOutput?.permissionDecision, "deny", "hook prints a PreToolUse deny");
 
   // Deck
   const deck = await call("/api/hub/deck");
