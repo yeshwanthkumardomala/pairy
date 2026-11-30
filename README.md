@@ -41,6 +41,7 @@ and **PhoneBox** (AI sessions and permission prompts, Control Deck, webhooks, Ho
 ### Pairy Hub (from Hubuddy and PhoneBox)
 | Tab | What it does |
 | --- | --- |
+| **Board** | Drag-and-drop widget layout: pages, resize, 37 live widgets, templates (Desk, Developer, Monitor, Media, Home), saved on the PC |
 | **Overview** | CPU (with per-core bars), memory, disks, network speed, uptime, battery, weather, AI status, live webhook values |
 | **AI** | Claude Code and Codex sessions on the PC: project, model, last tool, tokens, working / waiting / idle |
 | **Allow / Deny** | Claude Code permission prompts pop up on the phone wherever you are in the app. Unanswered in 2 minutes → the PC asks as usual |
@@ -48,6 +49,16 @@ and **PhoneBox** (AI sessions and permission prompts, Control Deck, webhooks, Ho
 | **Automation** | Token-protected webhooks show values and notifications on the phone; Home Assistant entity states and toggles; GitHub Actions status |
 | **Tools** | Focus timer, internet radio, shared checklist and notes saved on the PC |
 | **Idle screen** | After a few idle minutes the phone becomes a desk clock with weather, PC load and AI status |
+
+### Board: build your own panel
+
+Hub → **Board** → **Edit board**. Drag widgets by the ⠿ handle, resize with W± / H±, add from the catalog
+(clocks, world clock, countdown, stopwatch, focus timer, CPU, cores, memory, disks, network, uptime, battery,
+weather, forecast, AI status, AI sessions, approvals, macro buttons, key combos, app launchers, media keys,
+now playing, volume, power, webhook values and feeds, activity, Home Assistant entities, GitHub CI, notes,
+checklist, radio, labels), add pages, or start from a template.
+
+<p align="center"><img src="docs/pairy/board.png" width="900" alt="Pairy Board with clock, date, PC summary and media widgets"></p>
 
 <p align="center"><img src="docs/pairy/approval.png" width="440" alt="Claude Code permission prompt on the phone"> <img src="docs/pairy/hub-deck.png" width="440" alt="Control Deck macros and quick keys"></p>
 

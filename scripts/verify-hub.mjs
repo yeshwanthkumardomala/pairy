@@ -9,7 +9,8 @@ import { createChecker } from "./lib/assert.mjs";
 import { createApp } from "../server.js";
 import { createWindowsProvider } from "../src/platform/windows.js";
 import { createConfigStore } from "../src/config.js";
-import { parseCombo, cleanDeck, createKeySender, createAiSessions } from "../src/hub.js";
+import { parseCombo, cleanDeck, cleanBoard, createKeySender, createAiSessions, WIDGET_TYPES } from "../src/hub.js";
+import { CATALOG, TEMPLATES } from "../public/board.js";
 
 const t = createChecker("hub");
 const PIN = "551177";
@@ -23,6 +24,16 @@ t.throws(() => cleanDeck({ buttons: [{ label: "x", steps: [{ type: "shell", cmd:
 t.throws(() => cleanDeck({ buttons: [{ label: "x", steps: [{ type: "link", url: "javascript:alert(1)" }] }] }), "unsafe links rejected");
 t.throws(() => cleanDeck({ buttons: [{ label: "x", steps: [{ type: "control", verb: "volume-set", value: 900 }] }] }), "out-of-range control rejected");
 t.equal(cleanDeck({ buttons: [{ label: "W", steps: [{ type: "wait", ms: 999999 }] }] }).buttons[0].steps[0].ms, 10000, "waits are capped");
+
+t.throws(() => cleanBoard({ pages: [] }), "board needs a page");
+t.throws(() => cleanBoard({ pages: [{ widgets: [{ type: "iframe" }] }] }), "unknown widgets rejected");
+const cb = cleanBoard({ pages: [{ name: "x".repeat(50), widgets: [{ type: "cpu", w: 99, h: -2, config: { combo: "a", "bad key": 1, nested: {} } }] }] });
+t.equal(cb.pages[0].widgets[0].w, 6, "width clamped to the grid");
+t.equal(cb.pages[0].widgets[0].h, 1, "height clamped");
+t.deepEqual(cb.pages[0].widgets[0].config, { combo: "a" }, "config keeps only simple fields");
+t.ok(/^w-/.test(cb.pages[0].widgets[0].id), "missing widget ids generated");
+t.deepEqual(Object.keys(CATALOG).sort(), [...WIDGET_TYPES].sort(), "phone catalog and host allowlist match");
+for (const [key, [, pages]] of Object.entries(TEMPLATES)) t.ok(cleanBoard({ pages }).pages[0].widgets.length === pages[0].widgets.length, `template ${key} is valid`);
 
 const keyCalls = [];
 const winKeys = createKeySender({ os: "win32", exec: async (file, args) => { keyCalls.push({ file, args }); return ""; } });
@@ -141,9 +152,16 @@ try {
   t.equal((await call("/api/hub/ha", { method: "PUT", body: { url: "javascript:x" } })).status, 422, "Home Assistant address validated");
   t.equal((await call("/api/hub/ha/toggle", { method: "POST", body: { entity: "light.x" } })).status, 404, "only configured entities toggle");
 
+  // Board
+  t.equal((await call("/api/hub/board")).json.board, null, "no board until the phone saves one");
+  t.equal((await call("/api/hub/board", { method: "PUT", body: { pages: [{ widgets: [{ type: "script" }] }] } })).status, 400, "invalid board refused");
+  const savedBoard = await call("/api/hub/board", { method: "PUT", body: { pages: [{ name: "Desk", widgets: [{ id: "w-1", type: "clock", w: 2, h: 1 }, { id: "w-2", type: "quick-key", w: 1, h: 1, config: { combo: "ctrl+s" } }] }] } });
+  t.equal(savedBoard.json.board.pages[0].widgets.length, 2, "board saved");
+
   // Persistence across restarts
   const app2 = await createApp({ provider, configStore, pin: PIN, trustLoopback: true, hostName: "Hub PC" });
   t.equal((await app2.hubFeatures.load()).deck.buttons[0].label, "Music", "hub state persists");
+  t.equal((await app2.hubFeatures.load()).board.pages[0].widgets[1].config.combo, "ctrl+s", "board persists");
   app2.server.close();
 } finally {
   app.hub.close(); app.inputHub.close(); app.server.closeAllConnections();

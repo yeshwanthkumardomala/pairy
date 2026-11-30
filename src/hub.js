@@ -25,6 +25,12 @@ const MAX_DECK_BUTTONS = 48, MAX_STEPS = 24, MAX_WAIT_MS = 10_000;
 const MAX_NOTES = 20_000, MAX_CHECKLIST = 100, MAX_STATIONS = 30, MAX_REPOS = 8, MAX_HA_ENTITIES = 24;
 const APPROVAL_TIMEOUT_MS = 110_000;
 const STEP_TYPES = ["launch", "control", "link", "keys", "text", "wait"];
+export const WIDGET_TYPES = ["clock", "date", "world-clock", "countdown", "stopwatch", "focus", "label",
+  "cpu", "cpu-cores", "memory", "disks", "network", "uptime", "battery", "pc-info", "pc-summary",
+  "weather", "forecast", "ai-summary", "ai-sessions", "approvals",
+  "deck-button", "deck-grid", "quick-key", "app", "media", "now-playing", "volume", "power",
+  "webhook", "webhook-feed", "events", "notes", "checklist", "radio", "ha-entity", "github"];
+const MAX_PAGES = 8, MAX_WIDGETS = 40;
 
 const DEFAULT_STORE = () => ({
   version: 1,
@@ -45,7 +51,24 @@ const DEFAULT_STORE = () => ({
   ] },
   homeAssistant: { url: "", token: "", entities: [] },
   webhooks: {},
+  board: null,
 });
+
+/** Validate a board layout: pages of widgets on a 6-column grid, each with a small string-only config. */
+export function cleanBoard(body) {
+  if (!Array.isArray(body?.pages) || !body.pages.length) throw bad("Board needs at least one page.");
+  return { pages: body.pages.slice(0, MAX_PAGES).map((page, p) => ({
+    name: str(page?.name, 30) || `Page ${p + 1}`,
+    widgets: (Array.isArray(page?.widgets) ? page.widgets : []).slice(0, MAX_WIDGETS).map((w) => {
+      if (!WIDGET_TYPES.includes(w?.type)) throw bad(`Unknown widget: ${String(w?.type).slice(0, 30)}`);
+      const config = {};
+      if (w.config && typeof w.config === "object") for (const [k, v] of Object.entries(w.config).slice(0, 8))
+        if (/^[a-z]{1,20}$/i.test(k) && (typeof v === "string" || typeof v === "number" || typeof v === "boolean")) config[k] = typeof v === "string" ? v.slice(0, 200) : v;
+      const size = (n, max) => Math.max(1, Math.min(max, Math.round(Number(n) || 1)));
+      return { id: typeof w.id === "string" && /^[\w-]{1,40}$/.test(w.id) ? w.id : `w-${randomBytes(4).toString("hex")}`, type: w.type, w: size(w.w, 6), h: size(w.h, 4), config };
+    }),
+  })) };
+}
 
 const str = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
 const httpUrl = (v) => { try { const u = new URL(v); return ["http:", "https:"].includes(u.protocol) && !u.username && !u.password ? u.href : null; } catch { return null; } };
@@ -326,7 +349,7 @@ export function cleanDeck(body) {
   return { buttons: body.buttons.slice(0, MAX_DECK_BUTTONS).map((b, i) => {
     const steps = Array.isArray(b?.steps) ? b.steps.slice(0, MAX_STEPS).map(cleanStep) : [];
     if (!steps.length || steps.some(s => !s)) throw bad(`Button ${i + 1} has an invalid or empty step.`);
-    return { id: /^[\w-]{1,40}$/.test(b.id) ? b.id : `d-${randomBytes(4).toString("hex")}`, label: str(b.label, 40) || "Macro",
+    return { id: typeof b.id === "string" && /^[\w-]{1,40}$/.test(b.id) ? b.id : `d-${randomBytes(4).toString("hex")}`, label: str(b.label, 40) || "Macro",
       color: /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : "#b4edcc", steps };
   }) };
 }
@@ -505,6 +528,9 @@ export function createHub({ storePath = null, provider, findApp = async () => nu
         if (body.combo) await keys.combo(body.combo); else if (body.text) await keys.text(body.text); else return reply({ error: "combo or text required" }, 400);
         return reply({ ok: true });
       }
+
+      if (route === "board" && m === "GET") return reply({ board: s.board, types: WIDGET_TYPES });
+      if (route === "board" && m === "PUT") { s.board = cleanBoard(await readJsonBody(req)); await save(); return reply({ board: s.board }); }
 
       if (route === "notes" && m === "GET") return reply({ notes: s.notes, radio: s.radio });
       if (route === "notes" && m === "PUT") {

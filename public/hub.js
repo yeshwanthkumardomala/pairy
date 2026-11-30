@@ -5,8 +5,9 @@
  */
 import { icon } from "./icons.js";
 import { escapeHtml as esc } from "./dock.js";
+import { createBoard } from "./board.js";
 
-const TABS = [["overview", "Overview", "monitor"], ["ai", "AI", "keyboard"], ["deck", "Deck", "grid"],
+const TABS = [["board", "Board", "grid"], ["overview", "Overview", "monitor"], ["ai", "AI", "keyboard"], ["deck", "Deck", "keys"],
   ["automation", "Automation", "wifi"], ["tools", "Tools", "edit"], ["settings", "Settings", "sliders"]];
 const WEATHER = { 0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Cloudy", 45: "Fog", 48: "Fog", 51: "Drizzle", 53: "Drizzle", 55: "Drizzle",
   61: "Light rain", 63: "Rain", 65: "Heavy rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow", 80: "Showers", 81: "Showers", 82: "Heavy showers", 95: "Thunderstorm", 96: "Thunderstorm", 99: "Thunderstorm" };
@@ -32,13 +33,14 @@ export function createHub({ api, notify, isPaired = () => true }) {
     <div class="idle-cards" id="idle-cards"></div><p class="idle-hint">Tap anywhere to return</p></div>`);
   document.body.append(dialog, approvalDialog, idle);
   const body = dialog.querySelector("#hub-body");
-  let tab = "overview", timer = null, lastOverview = null, deckEditing = false, apps = null;
+  const board = createBoard({ api, notify });
+  let tab = "board", timer = null, lastOverview = null, deckEditing = false, apps = null;
   const radio = new Audio(); radio.preload = "none"; let radioName = "";
   let focus = { endsAt: 0, mode: "focus", interval: null };
 
   /* ------------------------------------------------------------ navigation */
   dialog.querySelector("[data-hub-close]").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => { clearInterval(timer); timer = null; });
+  dialog.addEventListener("close", () => { clearInterval(timer); timer = null; board.unmount(); });
   dialog.querySelector(".hub-tabs").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]"); if (!b) return;
     tab = b.dataset.tab; deckEditing = false;
@@ -52,9 +54,10 @@ export function createHub({ api, notify, isPaired = () => true }) {
     render();
   }
   async function render() {
-    clearInterval(timer); timer = null;
+    clearInterval(timer); timer = null; board.unmount();
     try {
-      if (tab === "overview") { await renderOverview(); timer = setInterval(() => renderOverview().catch(() => {}), 3000); }
+      if (tab === "board") { body.innerHTML = '<div class="board"></div>'; await board.mount(body.firstElementChild); }
+      else if (tab === "overview") { await renderOverview(); timer = setInterval(() => renderOverview().catch(() => {}), 3000); }
       else if (tab === "ai") { await renderAi(); timer = setInterval(() => renderAi().catch(() => {}), 4000); }
       else if (tab === "deck") await renderDeck();
       else if (tab === "automation") await renderAutomation();

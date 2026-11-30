@@ -9,7 +9,7 @@
  *    worse, replay a control action from cache. Neither is acceptable.
  */
 
-const VERSION = "pairy-v1-hub";
+const VERSION = "pairy-v1.1-board";
 const SHELL = [
   "/",
   "/index.html",
@@ -37,6 +37,7 @@ const SHELL = [
   "/remote-keyboard.js",
   "/pc-clipboard.js",
   "/hub.js",
+  "/board.js",
   "/hub.css",
   "/manifest.webmanifest",
   "/icon-192.png",
