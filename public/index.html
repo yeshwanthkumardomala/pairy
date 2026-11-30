@@ -35,6 +35,7 @@
     <div class="brand"><span data-icon="grid"></span>Pairy<span class="brand__dot"></span></div>
     <span class="bar__divider"></span><span id="host-name" class="bar__host">Your PC</span>
     <span id="conn" class="bar__state" data-state="off" role="status">Connecting</span>
+    <button id="hub-open" class="button button--small hub-header-btn" type="button" aria-label="Open Pairy Hub"><span data-icon="monitor"></span><span>Hub</span></button>
     <button id="edit" class="button button--small" type="button" aria-label="Edit dock" aria-pressed="false"><span data-icon="edit"></span><span>Edit</span></button>
     <button id="settings-open" class="icon-button" type="button" aria-label="Open settings"><span data-icon="sliders"></span></button>
   </header>
@@ -53,6 +54,7 @@
 
 <button id="drawer-open" class="drawer-trigger" type="button" aria-label="Open drawer" hidden><span></span></button>
 <button id="quick-controls-open" class="quick-controls-trigger" type="button" aria-label="Open quick controls" aria-haspopup="dialog" aria-controls="controls" aria-expanded="false" title="Swipe down for quick controls" hidden><span class="controls-island" aria-hidden="true"><span class="island-idle"><span data-icon="sliders"></span><span class="island-grip"></span></span><span id="island-media" class="island-media" hidden><span class="island-art"><span id="island-art-fallback" data-icon="music"></span><img id="island-artwork" alt="" decoding="async" hidden></span><span class="island-track"><strong id="island-title"></strong><span id="island-artist"></span></span><span id="island-playback"></span></span></span></button>
+<button id="hub-float" class="hub-float" type="button" aria-label="Open Pairy Hub" hidden><span data-icon="monitor"></span><span>Hub</span></button>
 <button id="edit-done" class="edit-done icon-button" type="button" aria-label="Done editing" hidden><span data-icon="check"></span></button>
 
 <dialog id="drawer" class="glass-drawer" aria-label="Pairy drawer">

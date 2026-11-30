@@ -21,7 +21,7 @@ import { execFile } from "node:child_process";
 import { validateControl, isDestructiveVerb } from "./platform/contract.js";
 import { linkApp } from "./links.js";
 
-const MAX_DECK_BUTTONS = 48, MAX_STEPS = 24, MAX_WAIT_MS = 10_000;
+const MAX_DECK_BUTTONS = 96, MAX_STEPS = 24, MAX_WAIT_MS = 10_000;
 const MAX_NOTES = 20_000, MAX_CHECKLIST = 100, MAX_STATIONS = 30, MAX_REPOS = 8, MAX_HA_ENTITIES = 24;
 const APPROVAL_TIMEOUT_MS = 110_000;
 const STEP_TYPES = ["launch", "control", "link", "keys", "text", "wait"];
@@ -73,6 +73,78 @@ export function cleanBoard(body) {
 const str = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
 const httpUrl = (v) => { try { const u = new URL(v); return ["http:", "https:"].includes(u.protocol) && !u.username && !u.password ? u.href : null; } catch { return null; } };
 const bad = (message, status = 400) => Object.assign(new Error(message), { status });
+
+/* ---------------------------------------------------------------- creative deck packs */
+
+const K = (id, label, combo, color) => ({ id, label, color, steps: [{ type: "keys", combo }] });
+export const PRESET_PACKS = {
+  blender: { name: "Blender", buttons: [
+    K("bl-render", "Render image", "f12", "#ffd9d6"), K("bl-view", "View render", "f11", "#ffd9d6"), K("bl-anim", "Render animation", "ctrl+f12", "#ffd9d6"),
+    K("bl-save", "Save", "ctrl+s", "#d0e2ff"), K("bl-undo", "Undo", "ctrl+z", "#e7d4ff"), K("bl-redo", "Redo", "ctrl+shift+z", "#e7d4ff"),
+    K("bl-search", "Search menu", "f3", "#a3e6be"), K("bl-add", "Add object", "shift+a", "#a3e6be"), K("bl-edit", "Edit / object mode", "tab", "#f8dcc0"),
+    K("bl-play", "Play animation", "space", "#a3e6be"), K("bl-grab", "Grab", "g", "#f8dcc0"), K("bl-rot", "Rotate", "r", "#f8dcc0"),
+    K("bl-scale", "Scale", "s", "#f8dcc0"), K("bl-extrude", "Extrude", "e", "#f8dcc0"), K("bl-delete", "Delete", "x", "#ffd9d6"),
+    K("bl-full", "Maximize area", "ctrl+space", "#d0e2ff")] },
+  davinci: { name: "DaVinci Resolve", buttons: [
+    K("dv-play", "Play / Pause", "space", "#a3e6be"), K("dv-rev", "Play reverse", "j", "#d0e2ff"), K("dv-stop", "Stop", "k", "#ffd9d6"), K("dv-fwd", "Play forward", "l", "#d0e2ff"),
+    K("dv-blade", "Split clip", "ctrl+b", "#ffd9d6"), K("dv-select", "Select tool", "a", "#f8dcc0"), K("dv-bladetool", "Blade tool", "b", "#f8dcc0"),
+    K("dv-in", "Mark in", "i", "#e7d4ff"), K("dv-out", "Mark out", "o", "#e7d4ff"), K("dv-marker", "Add marker", "m", "#e7d4ff"), K("dv-snap", "Snapping", "n", "#f8dcc0"),
+    K("dv-delete", "Delete", "backspace", "#ffd9d6"), K("dv-ripple", "Ripple delete", "shift+backspace", "#ffd9d6"),
+    K("dv-undo", "Undo", "ctrl+z", "#e7d4ff"), K("dv-save", "Save", "ctrl+s", "#d0e2ff"),
+    K("dv-cut", "Cut page", "shift+3", "#b4edcc"), K("dv-edit", "Edit page", "shift+4", "#b4edcc"), K("dv-fusion", "Fusion page", "shift+5", "#b4edcc"),
+    K("dv-color", "Color page", "shift+6", "#b4edcc"), K("dv-audio", "Fairlight page", "shift+7", "#b4edcc"), K("dv-deliver", "Deliver page", "shift+8", "#b4edcc")] },
+  photoshop: { name: "Photoshop", buttons: [
+    K("ps-move", "Move", "v", "#f8dcc0"), K("ps-brush", "Brush", "b", "#f8dcc0"), K("ps-eraser", "Eraser", "e", "#f8dcc0"), K("ps-transform", "Free transform", "ctrl+t", "#a3e6be"),
+    K("ps-dup", "Duplicate layer", "ctrl+j", "#a3e6be"), K("ps-new", "New layer", "ctrl+shift+n", "#a3e6be"), K("ps-undo", "Undo", "ctrl+z", "#e7d4ff"),
+    K("ps-step", "Step back", "ctrl+alt+z", "#e7d4ff"), K("ps-save", "Save", "ctrl+s", "#d0e2ff"), K("ps-saveas", "Save as", "ctrl+shift+s", "#d0e2ff")] },
+  vscode: { name: "VS Code", buttons: [
+    K("vs-palette", "Command palette", "ctrl+shift+p", "#a3e6be"), K("vs-open", "Quick open", "ctrl+p", "#a3e6be"), K("vs-run", "Run / debug", "f5", "#b4edcc"),
+    K("vs-side", "Toggle sidebar", "ctrl+b", "#d0e2ff"), K("vs-save", "Save all", "ctrl+k", "#d0e2ff"), K("vs-find", "Find in files", "ctrl+shift+f", "#f8dcc0"),
+    K("vs-fmt", "Format document", "shift+alt+f", "#e7d4ff"), K("vs-term", "Close editor", "ctrl+w", "#ffd9d6")] },
+  slides: { name: "Presentation", buttons: [
+    K("sl-start", "Start slideshow", "f5", "#b4edcc"), K("sl-next", "Next slide", "right", "#a3e6be"), K("sl-prev", "Previous slide", "left", "#d0e2ff"),
+    K("sl-black", "Black screen", "b", "#e7d4ff"), K("sl-end", "End show", "esc", "#ffd9d6")] },
+};
+
+/**
+ * Turn a spoken or typed command ("Hey Tara, volume to 40") into one allowlisted action, or null.
+ * Pure function: nothing here reaches a shell; the caller runs the action through the normal step runner.
+ */
+export function parseVoice(input, { deck = [], apps = [] } = {}) {
+  let t = String(input ?? "").toLowerCase().replace(/ dot /g, ".").replace(/[,!?]+/g, " ").replace(/\.+(?=\s|$)/g, "").replace(/\s+/g, " ").trim().slice(0, 200);
+  t = t.replace(/^(?:(?:hey|hi|ok|okay)\s+)?tara\b\s*/, "").replace(/^(?:please|can you|could you)\s+/, "").replace(/\s+please$/, "").trim();
+  if (!t) return null;
+  const control = (verb, value) => ({ type: "control", verb, ...(value !== undefined ? { value } : {}) });
+  let m;
+  if ((m = t.match(/^(?:set |turn )?(?:the )?volume (?:to |at )?(\d{1,3})(?: percent)?$/) || t.match(/^(?:set )?volume (\d{1,3})$/))) return control("volume-set", Math.min(100, Number(m[1])));
+  if ((m = t.match(/^(?:set |turn )?(?:the )?brightness (?:to |at )?(\d{1,3})(?: percent)?$/))) return control("brightness-set", Math.min(100, Number(m[1])));
+  if (/^(?:volume up|turn (?:it |the volume )?up|louder|increase (?:the )?volume)$/.test(t)) return control("volume-up");
+  if (/^(?:volume down|turn (?:it |the volume )?down|quieter|lower (?:the )?volume|decrease (?:the )?volume)$/.test(t)) return control("volume-down");
+  if (/^(?:mute|unmute|toggle mute|mute (?:the )?(?:pc|sound|audio))$/.test(t)) return control("mute-toggle");
+  if (/^(?:play|pause|resume|play pause|play music|pause music|pause (?:the )?(?:music|video|song)|play (?:the )?(?:music|video|song))$/.test(t)) return control("media-play-pause");
+  if (/^(?:next|next (?:track|song|video)|skip|skip (?:this )?(?:track|song))$/.test(t)) return control("media-next");
+  if (/^(?:previous|previous (?:track|song)|go back|last (?:track|song))$/.test(t)) return control("media-previous");
+  if (/^stop (?:the )?(?:music|media|playback)$/.test(t)) return control("media-stop");
+  if (/^lock(?: (?:the |my )?(?:pc|computer|screen))?$/.test(t)) return control("lock");
+  if ((m = t.match(/^(?:type|write|dictate) (.+)$/))) return { type: "text", text: m[1] };
+  if ((m = t.match(/^press ((?:(?:control|ctrl|shift|alt|windows|win)(?: plus)? )*[a-z0-9]+|(?:enter|tab|escape|space|backspace|delete|home|end|page up|page down|up|down|left|right|f\d{1,2}))$/))) {
+    const words = m[1].replace(/ plus /g, " ").replace(/page up/, "pageup").replace(/page down/, "pagedown").replace(/\bwindows\b/, "win").split(" ");
+    const combo = words.join("+");
+    if (parseCombo(combo)) return { type: "keys", combo };
+  }
+  if ((m = t.match(/^(?:open|go to|launch|start)\s+(?:the )?([a-z0-9 .\-]+?)(?: app)?$/))) {
+    const name = m[1].trim();
+    const site = name.match(/^([a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|dev|app|ai|co|in|edu|gov))$/);
+    if (site) return { type: "link", url: `https://${site[1]}` };
+    const hit = apps.find(a => a.name.toLowerCase() === name) || apps.find(a => a.name.toLowerCase().startsWith(name)) || apps.find(a => a.name.toLowerCase().includes(name));
+    if (hit) return { type: "launch", id: hit.id, name: hit.name };
+  }
+  const phrase = t.replace(/^(?:run|start|press|tap|hit|do|trigger|use|activate)\s+(?:the )?/, "").trim();
+  const lower = (b) => b.label.toLowerCase();
+  const button = deck.find(b => lower(b) === phrase) || deck.find(b => lower(b).startsWith(phrase) && phrase.length >= 3)
+    || deck.find(b => phrase.includes(lower(b)) && lower(b).length >= 3) || deck.find(b => lower(b).includes(phrase) && phrase.length >= 4);
+  return button ? { type: "deck", id: button.id, label: button.label } : null;
+}
 
 /* ---------------------------------------------------------------- key combos */
 
@@ -358,7 +430,7 @@ const safeTokenEqual = (a, b) => typeof a === "string" && typeof b === "string" 
 
 /* ---------------------------------------------------------------- hub */
 
-export function createHub({ storePath = null, provider, findApp = async () => null, allowDestructive = true,
+export function createHub({ storePath = null, provider, findApp = async () => null, listApps = async () => [], allowDestructive = true,
   fetchImpl = fetch, keys = createKeySender(), aiSessions = createAiSessions(), broadcast = () => {} } = {}) {
   let store = null, saving = Promise.resolve();
   const stats = createStats({ statsProvider: provider?.systemStats ? () => provider.systemStats() : null });
@@ -392,28 +464,41 @@ export function createHub({ storePath = null, provider, findApp = async () => nu
     return saving;
   }
 
+  async function runStep(step) {
+    if (step.type === "wait") await new Promise(r => setTimeout(r, step.ms));
+    else if (step.type === "control") {
+      if (isDestructiveVerb(step.verb) && !allowDestructive) throw bad("Power actions are disabled on this PC.", 403);
+      await provider.control(step.verb, step.value ?? null);
+    } else if (step.type === "link") {
+      if (typeof provider.openLink !== "function") throw bad("Opening links is unavailable on this PC.", 501);
+      await provider.openLink(linkApp(step.url, "Link"));
+    } else if (step.type === "launch") {
+      const app = await findApp(step.id);
+      if (!app) throw bad(`App not found: ${step.name || step.id}`, 404);
+      if (app.source === "link") await provider.openLink(app);
+      else if (app.source === "folder") await provider.openFolder(app);
+      else await provider.launchApp(app);
+    } else if (step.type === "keys") await keys.combo(step.combo);
+    else if (step.type === "text") await keys.text(step.text);
+  }
+
   async function runDeck(id) {
     const s = await load();
     const button = s.deck.buttons.find(b => b.id === id);
     if (!button) throw bad("Unknown deck button.", 404);
-    for (const step of button.steps) {
-      if (step.type === "wait") await new Promise(r => setTimeout(r, step.ms));
-      else if (step.type === "control") {
-        if (isDestructiveVerb(step.verb) && !allowDestructive) throw bad("Power actions are disabled on this PC.", 403);
-        await provider.control(step.verb, step.value ?? null);
-      } else if (step.type === "link") {
-        if (typeof provider.openLink !== "function") throw bad("Opening links is unavailable on this PC.", 501);
-        await provider.openLink(linkApp(step.url, "Link"));
-      } else if (step.type === "launch") {
-        const app = await findApp(step.id);
-        if (!app) throw bad(`App not found: ${step.name || step.id}`, 404);
-        if (app.source === "link") await provider.openLink(app);
-        else if (app.source === "folder") await provider.openFolder(app);
-        else await provider.launchApp(app);
-      } else if (step.type === "keys") await keys.combo(step.combo);
-      else if (step.type === "text") await keys.text(step.text);
-    }
+    for (const step of button.steps) await runStep(step);
     return { ok: true, id };
+  }
+
+  async function runVoice(text) {
+    const s = await load();
+    const apps = (await listApps().catch(() => [])).filter(a => a && typeof a.name === "string").slice(0, 500);
+    const action = parseVoice(text, { deck: s.deck.buttons, apps });
+    if (!action) return { ok: false, heard: String(text ?? "").slice(0, 200), message: "I didn't catch a command I know. Try \"volume 40\", \"open Spotify\" or a deck button name." };
+    if (action.type === "deck") await runDeck(action.id); else await runStep(action);
+    const said = { control: `Done: ${action.verb}${action.value !== undefined ? ` ${action.value}` : ""}`, deck: `Ran ${action.label}`, launch: `Opening ${action.name}`,
+      link: `Opening ${action.url}`, keys: `Pressed ${action.combo}`, text: "Typed it" }[action.type];
+    return { ok: true, heard: String(text).slice(0, 200), message: said, action: action.type };
   }
 
   async function weather() {
@@ -523,6 +608,18 @@ export function createHub({ storePath = null, provider, findApp = async () => nu
       if (route === "deck" && m === "GET") return reply(s.deck);
       if (route === "deck" && m === "PUT") { s.deck = cleanDeck(await readJsonBody(req)); await save(); return reply(s.deck); }
       if (route === "deck/run" && m === "POST") { const body = await readJsonBody(req); return reply(await runDeck(String(body.id || ""))); }
+      if (route === "presets" && m === "GET") return reply({ packs: Object.entries(PRESET_PACKS).map(([id, p]) => ({ id, name: p.name, count: p.buttons.length })) });
+      if (route === "presets/apply" && m === "POST") {
+        const body = await readJsonBody(req);
+        const pack = Object.hasOwn(PRESET_PACKS, body.pack) ? PRESET_PACKS[body.pack] : null;
+        if (!pack) return reply({ error: "Unknown pack." }, 404);
+        const have = new Set(s.deck.buttons.map(b => b.id));
+        const add = pack.buttons.filter(b => !have.has(b.id));
+        if (s.deck.buttons.length + add.length > MAX_DECK_BUTTONS) return reply({ error: `The deck holds ${MAX_DECK_BUTTONS} buttons. Delete some macros first.` }, 400);
+        s.deck = cleanDeck({ buttons: [...s.deck.buttons, ...add] }); await save();
+        return reply({ added: add.length, deck: s.deck });
+      }
+      if (route === "voice" && m === "POST") { const body = await readJsonBody(req); return reply(await runVoice(body.text)); }
       if (route === "keys" && m === "POST") {
         const body = await readJsonBody(req);
         if (body.combo) await keys.combo(body.combo); else if (body.text) await keys.text(body.text); else return reply({ error: "combo or text required" }, 400);

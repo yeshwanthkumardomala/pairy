@@ -8,8 +8,13 @@ automation, and an idle desk display. Over Wi-Fi or USB tethering. No account, n
 <a href="#get-started">Get started</a> · <a href="#whats-inside">What's inside</a> · <a href="NOTICE">Credits</a></p>
 
 Pairy merges the best of four projects into one app: **WinDock** (the base: secure pairing, dock, touchpad,
-media, capture, files, installers), **Tara**, **Hubuddy** (live stats, Claude Code watcher, idle dock screen)
-and **PhoneBox** (AI sessions and permission prompts, Control Deck, webhooks, Home Assistant, everyday widgets).
+media, capture, files, installers), **Tara** (the "Hey Tara" voice assistant and creative-tool decks for Blender and
+DaVinci Resolve), **Hubuddy** (live stats, Claude Code watcher, idle dock screen) and **PhoneBox** (AI sessions and
+permission prompts, Control Deck, webhooks, Home Assistant, drag-and-drop Board with live widgets).
+
+> **Where is everything?** Tap the **Hub** button at the top-left of the dock (or swipe up for the drawer → Hub).
+> Everything beyond the plain dock lives there. It only appears when the **PC runs Pairy**; if you still have the old
+> WinDock PC app installed, uninstall it and run `PairySetup.exe`.
 
 <p align="center"><img src="docs/pairy/hub-overview.png" width="900" alt="Pairy Hub overview: CPU, memory, network, uptime, disks, weather and AI coding"></p>
 
@@ -30,7 +35,7 @@ and **PhoneBox** (AI sessions and permission prompts, Control Deck, webhooks, Ho
 
 ## What's inside
 
-### From WinDock (and Tara)
+### From WinDock
 * Secure QR pairing pinned to your PC's own certificate authority, PIN fallback, lockouts, DNS-rebinding protection
 * Wi-Fi or USB tethering, automatic PC discovery, **Switch PC** between up to 8 computers
 * App dock with pages, folders and website links; hold to rearrange
@@ -45,7 +50,8 @@ and **PhoneBox** (AI sessions and permission prompts, Control Deck, webhooks, Ho
 | **Overview** | CPU (with per-core bars), memory, disks, network speed, uptime, battery, weather, AI status, live webhook values |
 | **AI** | Claude Code and Codex sessions on the PC: project, model, last tool, tokens, working / waiting / idle |
 | **Allow / Deny** | Claude Code permission prompts pop up on the phone wherever you are in the app. Unanswered in 2 minutes → the PC asks as usual |
-| **Deck** | Tap-to-run macros: launch apps, open links, key combos (Ctrl, Shift, Alt, Win), type text, media and system controls, waits. Plus quick keys |
+| **Deck** | Tap-to-run macros: launch apps, open links, key combos (Ctrl, Shift, Alt, Win), type text, media and system controls, waits. Plus quick keys, and one-tap **preset packs** for Blender, DaVinci Resolve, Photoshop, VS Code and presentations |
+| **Tara** | Voice and typed commands: "Hey Tara, volume 40", "open Spotify", "pause", "press ctrl shift t", "render image". Mic button on Android; optional always-listening "Hey Tara" mode while the tab is open |
 | **Automation** | Token-protected webhooks show values and notifications on the phone; Home Assistant entity states and toggles; GitHub Actions status |
 | **Tools** | Focus timer, internet radio, shared checklist and notes saved on the PC |
 | **Idle screen** | After a few idle minutes the phone becomes a desk clock with weather, PC load and AI status |
@@ -59,6 +65,8 @@ now playing, volume, power, webhook values and feeds, activity, Home Assistant e
 checklist, radio, labels), add pages, or start from a template.
 
 <p align="center"><img src="docs/pairy/board.png" width="900" alt="Pairy Board with clock, date, PC summary and media widgets"></p>
+
+<p align="center"><img src="docs/pairy/hub-tara.png" width="900" alt="Tara voice tab: say or type a command"></p>
 
 <p align="center"><img src="docs/pairy/approval.png" width="440" alt="Claude Code permission prompt on the phone"> <img src="docs/pairy/hub-deck.png" width="440" alt="Control Deck macros and quick keys"></p>
 
@@ -84,7 +92,7 @@ curl -X POST -H "x-pairy-token: <token from Hub → Automation>" -H "content-typ
 ## Build from source
 
 ```sh
-npm ci && npm test          # 42 test oracles, including the Hub
+npm ci && npm test          # 42 test oracles, including the Hub and voice commands
 npm start                   # PC host on http://localhost:8620
 cd android && ./gradlew assembleDebug   # phone app
 ```

@@ -9,7 +9,7 @@ import { createChecker } from "./lib/assert.mjs";
 import { createApp } from "../server.js";
 import { createWindowsProvider } from "../src/platform/windows.js";
 import { createConfigStore } from "../src/config.js";
-import { parseCombo, cleanDeck, cleanBoard, createKeySender, createAiSessions, WIDGET_TYPES } from "../src/hub.js";
+import { parseCombo, cleanDeck, cleanBoard, createKeySender, createAiSessions, parseVoice, PRESET_PACKS, WIDGET_TYPES } from "../src/hub.js";
 import { CATALOG, TEMPLATES } from "../public/board.js";
 
 const t = createChecker("hub");
@@ -63,6 +63,24 @@ t.equal(ai.active, 1, "active count");
 await rm(home, { recursive: true, force: true });
 
 /* -------- HTTP surface */
+// Creative deck packs and Tara voice commands
+for (const [key, pack] of Object.entries(PRESET_PACKS)) t.ok(cleanDeck({ buttons: pack.buttons }).buttons.length === pack.buttons.length, `preset pack ${key} passes deck validation`);
+t.ok(PRESET_PACKS.blender.buttons.some(b => b.steps[0].combo === "f12") && PRESET_PACKS.davinci.buttons.some(b => b.steps[0].combo === "shift+8"), "Blender and DaVinci packs ship their key combos");
+const vdeck = PRESET_PACKS.blender.buttons, vapps = [{ id: "app1", name: "Spotify" }];
+const say = (x) => parseVoice(x, { deck: vdeck, apps: vapps });
+t.deepEqual(say("Hey Tara, set the volume to 40 percent"), { type: "control", verb: "volume-set", value: 40 }, "voice: volume level");
+t.deepEqual(say("tara volume to 400"), { type: "control", verb: "volume-set", value: 100 }, "voice: volume clamped");
+t.deepEqual(say("Okay Tara pause"), { type: "control", verb: "media-play-pause" }, "voice: media toggle");
+t.deepEqual(say("next song"), { type: "control", verb: "media-next" }, "voice: next track");
+t.deepEqual(say("open spotify"), { type: "launch", id: "app1", name: "Spotify" }, "voice: open an installed app");
+t.deepEqual(say("open github dot com"), { type: "link", url: "https://github.com" }, "voice: open a site");
+t.deepEqual(say("press control shift t"), { type: "keys", combo: "control+shift+t" }, "voice: key combo");
+t.equal(say("press control shift nonsense"), null, "voice: invalid combo rejected");
+t.deepEqual(say("type hello there"), { type: "text", text: "hello there" }, "voice: type text");
+t.deepEqual(say("render image"), { type: "deck", id: "bl-render", label: "Render image" }, "voice: deck button by name");
+t.equal(say("shut down the computer"), null, "voice: power actions are not reachable by voice");
+t.equal(say("rm -rf /"), null, "voice: arbitrary text is not a command");
+
 const controls = [], launches = [];
 const provider = createWindowsProvider({ helperPath: "H.exe", exec: async (file, args) => {
   if (file === "H.exe") { if (args[0] === "control") controls.push(args.slice(1)); return { stdout: "" }; }
@@ -157,6 +175,19 @@ try {
   t.equal((await call("/api/hub/board", { method: "PUT", body: { pages: [{ widgets: [{ type: "script" }] }] } })).status, 400, "invalid board refused");
   const savedBoard = await call("/api/hub/board", { method: "PUT", body: { pages: [{ name: "Desk", widgets: [{ id: "w-1", type: "clock", w: 2, h: 1 }, { id: "w-2", type: "quick-key", w: 1, h: 1, config: { combo: "ctrl+s" } }] }] } });
   t.equal(savedBoard.json.board.pages[0].widgets.length, 2, "board saved");
+
+  // Packs + voice over HTTP
+  const packs = await call("/api/hub/presets");
+  t.ok(packs.json.packs.some(p => p.id === "blender") && packs.json.packs.some(p => p.id === "davinci"), "presets listed");
+  t.equal((await call("/api/hub/presets/apply", { method: "POST", body: { pack: "nope" } })).status, 404, "unknown pack refused");
+  const applied = await call("/api/hub/presets/apply", { method: "POST", body: { pack: "blender" } });
+  t.equal(applied.json.added, PRESET_PACKS.blender.buttons.length, "pack applied to the deck");
+  t.equal((await call("/api/hub/presets/apply", { method: "POST", body: { pack: "blender" } })).json.added, 0, "pack applies once");
+  const before = controls.length;
+  const spoke = await call("/api/hub/voice", { method: "POST", body: { text: "Hey Tara, volume 55" } });
+  t.ok(spoke.json.ok && controls.length === before + 1 && controls.at(-1).join(" ") === "volume-set 55", "voice command reaches the PC");
+  const lost = await call("/api/hub/voice", { method: "POST", body: { text: "gibberish words" } });
+  t.ok(lost.status === 200 && lost.json.ok === false && controls.length === before + 1, "unknown voice command does nothing");
 
   // Persistence across restarts
   const app2 = await createApp({ provider, configStore, pin: PIN, trustLoopback: true, hostName: "Hub PC" });

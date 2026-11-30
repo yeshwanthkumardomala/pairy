@@ -44,6 +44,9 @@ import com.google.zxing.integration.android.IntentIntegrator
 /** Native discovery/connection shell; the shared web UI owns pairing and the dock. */
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private val voice = VoiceInput(this) { text, error ->
+        web.evaluateJavascript("window.pairyVoiceResult&&window.pairyVoiceResult(${JSONObject.quote(text)},${JSONObject.quote(error)})", null)
+    }
     private lateinit var connection: View
     private lateinit var status: TextView
     private lateinit var address: EditText
@@ -432,6 +435,8 @@ class MainActivity : Activity() {
     }
 
     private inner class KeyboardBridge {
+        @JavascriptInterface fun startVoice() { runOnUiThread { if (trustedKeyboardPage()) voice.start() } }
+        @JavascriptInterface fun stopVoice() { runOnUiThread { voice.stop() } }
         @JavascriptInterface fun openFiles() { runOnUiThread { if (trustedKeyboardPage()) { hideRemoteKeyboard(); files.show() } } }
         private fun appearanceOrigin(origin: String): String =
             if (secureTransport?.allows(origin) == true) endpoint.orEmpty() else origin
@@ -773,7 +778,13 @@ class MainActivity : Activity() {
         files.connectionChanged()
         super.onPause()
     }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        voice.onPermissionResult(requestCode, grantResults)
+    }
+
     override fun onDestroy() {
+        voice.stop()
         files.destroy()
         if (Build.VERSION.SDK_INT >= 33) backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
         appearance.select(null)

@@ -9,7 +9,7 @@
  *    worse, replay a control action from cache. Neither is acceptable.
  */
 
-const VERSION = "pairy-v1.1-board";
+const VERSION = "pairy-v1.2-tara";
 const SHELL = [
   "/",
   "/index.html",

@@ -193,7 +193,8 @@ export async function createApp({
 
   // Pairy Hub: dashboard, AI sessions & approvals, Control Deck, automation and tools.
   const hubFeatures = createHub({ storePath: configStore.path ? `${configStore.path}.hub.json` : null, provider, allowDestructive,
-    findApp: async (id) => (await installedApps()).find((app) => app.id === id) || null });
+    findApp: async (id) => (await installedApps()).find((app) => app.id === id) || null,
+    listApps: async () => await installedApps() });
 
   async function dockState() {
     const [config, running] = await Promise.all([

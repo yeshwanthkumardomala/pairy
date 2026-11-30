@@ -174,6 +174,7 @@ function syncLayout() {
   document.body.classList.toggle("show-labels", layout.showLabels);
   $("drawer-open").hidden = !layout.immersive || !paired;
   $("quick-controls-open").hidden = !layout.immersive || !paired || editing;
+  $("hub-float").hidden = !layout.immersive || !paired || editing;
   $("edit-done").hidden = !layout.immersive || !editing || !paired;
   $("immersive").checked = layout.immersive;
   $("show-labels").checked = layout.showLabels;
@@ -215,6 +216,7 @@ function paint() {
   $("drawer-host").textContent = $("host-name").textContent;
   document.body.classList.toggle("is-arranging", editing);
   $("quick-controls-open").hidden = !layout.immersive || !paired || editing;
+  $("hub-float").hidden = !layout.immersive || !paired || editing;
   $("edit-done").hidden = !layout.immersive || !editing || !paired;
   $("drawer-edit").innerHTML = icon(editing ? "check" : "edit") + "<span>" + (editing ? "Done" : "Edit dock") + "</span>";
   $("dock-title").textContent = editing ? "A place for everything." : "Make yourself at home.";
@@ -635,6 +637,8 @@ $("drawer-settings").addEventListener("click", openSettings);
 $("drawer-apps").addEventListener("click", () => { $("drawer").close(); openPicker(); });
 const hubScreen = createHub({ api, notify, isPaired: () => paired && online });
 $("drawer-hub").addEventListener("click", () => { $("drawer").close(); hubScreen.open(); });
+$("hub-open").addEventListener("click", () => hubScreen.open());
+$("hub-float").addEventListener("click", () => hubScreen.open());
 const inputPad = createInputPad({ api, notify, WebSocketClass: DockWebSocket, storage: localStorage });
 $("quick-files").hidden = typeof window.WinDockAndroid?.openFiles !== "function";
 $("quick-files").addEventListener("click", () => { $("controls").close(); window.WinDockAndroid?.openFiles?.(); });

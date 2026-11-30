@@ -8,7 +8,7 @@ import { escapeHtml as esc } from "./dock.js";
 import { createBoard } from "./board.js";
 
 const TABS = [["board", "Board", "grid"], ["overview", "Overview", "monitor"], ["ai", "AI", "keyboard"], ["deck", "Deck", "keys"],
-  ["automation", "Automation", "wifi"], ["tools", "Tools", "edit"], ["settings", "Settings", "sliders"]];
+  ["voice", "Tara", "mic"], ["automation", "Automation", "wifi"], ["tools", "Tools", "edit"], ["settings", "Settings", "sliders"]];
 const WEATHER = { 0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Cloudy", 45: "Fog", 48: "Fog", 51: "Drizzle", 53: "Drizzle", 55: "Drizzle",
   61: "Light rain", 63: "Rain", 65: "Heavy rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow", 80: "Showers", 81: "Showers", 82: "Heavy showers", 95: "Thunderstorm", 96: "Thunderstorm", 99: "Thunderstorm" };
 const ago = (t) => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)}m ago` : `${Math.round(s / 3600)}h ago`; };
@@ -37,10 +37,11 @@ export function createHub({ api, notify, isPaired = () => true }) {
   let tab = "board", timer = null, lastOverview = null, deckEditing = false, apps = null;
   const radio = new Audio(); radio.preload = "none"; let radioName = "";
   let focus = { endsAt: 0, mode: "focus", interval: null };
+  let voiceStop = () => {};
 
   /* ------------------------------------------------------------ navigation */
   dialog.querySelector("[data-hub-close]").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => { clearInterval(timer); timer = null; board.unmount(); });
+  dialog.addEventListener("close", () => { clearInterval(timer); timer = null; board.unmount(); voiceStop(); });
   dialog.querySelector(".hub-tabs").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]"); if (!b) return;
     tab = b.dataset.tab; deckEditing = false;
@@ -54,12 +55,13 @@ export function createHub({ api, notify, isPaired = () => true }) {
     render();
   }
   async function render() {
-    clearInterval(timer); timer = null; board.unmount();
+    clearInterval(timer); timer = null; board.unmount(); voiceStop(); body.scrollTop = 0;
     try {
       if (tab === "board") { body.innerHTML = '<div class="board"></div>'; await board.mount(body.firstElementChild); }
       else if (tab === "overview") { await renderOverview(); timer = setInterval(() => renderOverview().catch(() => {}), 3000); }
       else if (tab === "ai") { await renderAi(); timer = setInterval(() => renderAi().catch(() => {}), 4000); }
       else if (tab === "deck") await renderDeck();
+      else if (tab === "voice") await renderVoice();
       else if (tab === "automation") await renderAutomation();
       else if (tab === "tools") await renderTools();
       else if (tab === "settings") await renderSettings();
@@ -153,6 +155,16 @@ export function createHub({ api, notify, isPaired = () => true }) {
         <div class="hub-form__actions"><button type="button" class="button" id="deck-delete">Delete</button><button type="submit" class="button button--primary">Save macro</button></div></form>
       <section class="hub-card"><h3>Quick keys</h3><div class="hub-keys">${["ctrl+c", "ctrl+v", "ctrl+z", "ctrl+s", "alt+tab", "ctrl+shift+esc", "win+d", "win+l", "alt+f4", "f5", "ctrl+w", "ctrl+t"].map(k => `<button type="button" data-combo="${k}">${k}</button>`).join("")}</div>
         <form class="hub-inline" id="combo-form"><input name="combo" placeholder="Any combo, e.g. ctrl+shift+p" maxlength="40"><button class="button" type="submit">Press</button></form></section>`;
+    api("/api/hub/presets").then(({ packs }) => {
+      const host = document.createElement("section"); host.className = "hub-card hub-packs";
+      host.innerHTML = `<h3>Preset packs <small>one tap adds the buttons to your deck</small></h3><div class="hub-packs__row">${packs.map(p => `<button type="button" class="button" data-pack="${esc(p.id)}">+ ${esc(p.name)} <small>${p.count}</small></button>`).join("")}</div>`;
+      host.addEventListener("click", act(async (e) => {
+        const b = e.target.closest("[data-pack]"); if (!b) return;
+        const r = await api("/api/hub/presets/apply", { method: "POST", body: JSON.stringify({ pack: b.dataset.pack }) });
+        notify(r.added ? `Added ${r.added} buttons` : "Already on your deck"); renderDeck();
+      }));
+      if (body.isConnected && tab === "deck") body.append(host);
+    }).catch(() => {});
     const form = body.querySelector("#deck-form");
     body.querySelector("#deck-edit").addEventListener("click", () => { deckEditing = !deckEditing; renderDeck(); });
     body.querySelectorAll(".hub-deck__btn").forEach(b => b.addEventListener("click", act(async () => {
@@ -182,6 +194,61 @@ export function createHub({ api, notify, isPaired = () => true }) {
     const press = act(async (combo) => { await api("/api/hub/keys", { method: "POST", body: JSON.stringify({ combo }) }); notify(`Pressed ${combo}`); });
     body.querySelectorAll("[data-combo]").forEach(b => b.addEventListener("click", () => press(b.dataset.combo)));
     body.querySelector("#combo-form").addEventListener("submit", (e) => { e.preventDefault(); const v = e.target.combo.value.trim(); if (v) press(v); });
+  }
+
+  /* ------------------------------------------------------------ voice (Tara) */
+  async function renderVoice() {
+    const Web = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const native = typeof window.WinDockAndroid?.startVoice === "function";
+    const canListen = native || Boolean(Web);
+    const examples = ["Hey Tara, volume 40", "Pause", "Next track", "Open Spotify", "Open github.com", "Press ctrl shift t", "Type hello world", "Lock the PC", "Render image"];
+    body.innerHTML = `<div class="hub-voice">
+      <button type="button" class="hub-voice__mic" id="voice-mic" ${canListen ? "" : "disabled"} aria-label="Speak a command">${icon("mic")}</button>
+      <p class="hub-voice__status" id="voice-status">${canListen ? "Tap the mic and say a command" : "This phone can't listen from here. Type below, or use the microphone key on your keyboard."}</p>
+      <form class="hub-inline hub-voice__form" id="voice-form"><input name="cmd" autocomplete="off" enterkeyhint="send" placeholder='Say or type: "Hey Tara, volume 40"' maxlength="200"><button class="button button--primary" type="submit">Go</button></form>
+      ${canListen ? `<label class="hub-switch"><input type="checkbox" id="voice-wake"> <span>Always listen for “Hey Tara” while this tab is open</span></label>` : ""}
+      <div class="hub-voice__chips">${examples.map(x => `<button type="button" class="hub-chip" data-say="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+      <div class="hub-voice__log" id="voice-log" aria-live="polite"></div></div>`;
+    const status = body.querySelector("#voice-status"), log = body.querySelector("#voice-log"), mic = body.querySelector("#voice-mic");
+    let live = true, wake = false, listening = false, cancelListen = () => {};
+    voiceStop = () => { live = false; wake = false; cancelListen(); try { window.WinDockAndroid?.stopVoice?.(); } catch { /* not on the phone app */ } };
+    const addLog = (text, ok) => { const r = document.createElement("div"); r.className = "hub-row"; r.dataset.ok = String(ok); r.innerHTML = `<span>${esc(text)}</span>`; log.prepend(r); while (log.children.length > 8) log.lastChild.remove(); };
+    const send = async (text) => {
+      try {
+        const r = await api("/api/hub/voice", { method: "POST", body: JSON.stringify({ text }) });
+        addLog(`“${r.heard}” → ${r.message}`, r.ok); status.textContent = r.message; if (r.ok) notify(r.message);
+      } catch (error) { addLog(`“${text}” → ${error.message}`, false); status.textContent = error.message; }
+    };
+    const listenOnce = () => new Promise((resolve, reject) => {
+      if (native) {
+        window.pairyVoiceResult = (text, error) => { window.pairyVoiceResult = null; error ? reject(new Error(error)) : resolve(text); };
+        cancelListen = () => { window.pairyVoiceResult = null; reject(new Error("cancelled")); };
+        window.WinDockAndroid.startVoice();
+      } else {
+        const r = new Web(); r.lang = navigator.language || "en-US"; r.interimResults = false; r.maxAlternatives = 1;
+        let text = ""; r.onresult = (e) => { text = e.results[0]?.[0]?.transcript || ""; };
+        r.onerror = (e) => reject(new Error(e.error || "error")); r.onend = () => resolve(text);
+        cancelListen = () => { try { r.abort(); } catch { /* already stopped */ } reject(new Error("cancelled")); };
+        r.start();
+      }
+    });
+    const reason = (e) => e.message === "not-allowed" ? "Microphone permission was denied." : e.message === "no-speech" ? "I didn't hear anything." : e.message === "unavailable" ? "No speech recogniser is installed on this phone." : "Couldn't listen: " + e.message;
+    const hear = async (requireWake) => {
+      if (listening) return; listening = true; mic.dataset.live = "true"; status.textContent = requireWake ? "Listening for “Hey Tara”…" : "Listening…";
+      try {
+        const text = (await listenOnce()).trim();
+        if (!live) return;
+        if (!text) { if (!requireWake) status.textContent = "I didn't hear anything."; return; }
+        if (requireWake && !/^(?:(?:hey|hi|ok|okay)\s+)?tara\b/i.test(text)) return;
+        await send(text);
+      } catch (e) { if (live && e.message !== "cancelled") { status.textContent = reason(e); if (e.message === "not-allowed" || e.message === "unavailable") wake = false, body.querySelector("#voice-wake") && (body.querySelector("#voice-wake").checked = false); } }
+      finally { listening = false; mic.dataset.live = "false"; }
+    };
+    const loop = async () => { while (live && wake) { await hear(true); await new Promise(r => setTimeout(r, 400)); } if (live) status.textContent = "Tap the mic and say a command"; };
+    mic.addEventListener("click", () => { if (listening) cancelListen(); else hear(false); });
+    body.querySelector("#voice-wake")?.addEventListener("change", (e) => { wake = e.target.checked; if (wake) loop(); else cancelListen(); });
+    body.querySelector("#voice-form").addEventListener("submit", act(async (e) => { e.preventDefault(); const v = e.target.cmd.value.trim(); if (!v) return; e.target.cmd.value = ""; await send(v); }));
+    body.querySelectorAll("[data-say]").forEach(b => b.addEventListener("click", act(() => send(b.dataset.say))));
   }
 
   /* ------------------------------------------------------------ automation */

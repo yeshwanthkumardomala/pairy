@@ -9,7 +9,9 @@ Pairy combines four MIT-licensed projects into one phone-and-PC app. Thank you t
   installer, Linux packages. WinDock's full commit history is preserved in this repository.
 
 * Tara — https://github.com/yeshwanthkumardomala/tara
-  WinDock-based fork and branding direction ("your PC, within reach").
+  WinDock-based fork and branding direction ("your PC, within reach"). The voice assistant and the Blender and
+  DaVinci Resolve decks that Tara describes were not in its code, so Pairy implements them fresh: the Tara tab
+  (voice and typed commands) and the Deck preset packs.
 
 * Hubuddy — https://github.com/yeshwanthkumardomala/hubuddy
   Features re-implemented in Pairy Hub: live PC stats dashboard, Claude Code session watcher, idle

@@ -178,3 +178,26 @@
 :root.perf .bw, :root.perf .bw-cores i { transition: none; }
 .bw-edit button { min-width: 22px; height: 22px; font-size: 10px; }
 .bw .hub-row > .hub-chip:first-child { flex: 0 0 auto; }
+
+/* Tara voice tab + deck packs */
+.hub-voice { display: grid; gap: 14px; justify-items: center; text-align: center; max-width: 560px; margin: 0 auto; }
+.hub-voice__mic { width: 96px; height: 96px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--live, #a3e6be); color: #06130c; cursor: pointer; box-shadow: 0 0 0 0 #a3e6be66; transition: transform .15s; }
+.hub-voice__mic svg { width: 40px; height: 40px; }
+.hub-voice__mic[data-live="true"] { animation: voice-pulse 1.2s ease-out infinite; transform: scale(1.06); }
+.hub-voice__mic:disabled { opacity: .35; cursor: not-allowed; }
+@keyframes voice-pulse { to { box-shadow: 0 0 0 26px #a3e6b600; } }
+.hub-voice__status { margin: 0; color: var(--muted); min-height: 1.4em; }
+.hub-voice__form { display: flex; gap: 8px; width: 100%; }
+.hub-voice__form input { flex: 1; min-width: 0; }
+.hub-voice__chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.hub-voice__chips .hub-chip { cursor: pointer; text-transform: none; border: 0; font: inherit; font-size: 12px; }
+.hub-voice__log { width: 100%; display: grid; gap: 6px; text-align: left; }
+.hub-voice__log [data-ok="false"] { color: #f2b4b6; }
+.hub-switch { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.hub-packs { margin-top: 14px; }
+.hub-packs__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.hub-packs__row small { opacity: .6; margin-left: 4px; }
+.hub-header-btn { display: inline-flex; align-items: center; gap: 6px; }
+.hub-float { position: fixed; z-index: 6; top: calc(8px + env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 5px 12px 5px 9px; border-radius: 999px; border: 1px solid #ffffff1c; background: #0b1214b3; color: #e8f1f0; font: 600 12px/1 inherit; backdrop-filter: blur(14px); cursor: pointer; }
+.hub-float[hidden] { display: none; }
+.hub-float svg { width: 16px; height: 16px; }
