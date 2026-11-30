@@ -21,6 +21,7 @@ const EXPECTED = {
   "verify-launch.mjs": "launch verification passed",
   "verify-folders.mjs": "folders verification passed",
   "verify-links.mjs": "links verification passed",
+  "verify-hub.mjs": "hub verification passed",
   "verify-control.mjs": "control verification passed",
   "verify-pairing-security.mjs": "pairing-security verification passed",
   "verify-auth.mjs": "auth verification passed",

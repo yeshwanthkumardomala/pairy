@@ -11,12 +11,13 @@ import { startGlass } from "./glass.js";
 import { enhanceSelects } from "./glass-select.js";
 import { createQuickControls } from "./quick-controls.js";
 import { showScene } from "./scenes.js";
+import { createHub } from "./hub.js";
 
 const $ = (id) => document.getElementById(id);
 const syncSelects = enhanceSelects();
 startGlass();
 if (location.protocol === 'https:') {
-  document.querySelector('.pair__hint').textContent = 'Enter the secure pairing PIN from your PC’s WinDock tray → Show connection info.';
+  document.querySelector('.pair__hint').textContent = 'Enter the secure pairing PIN from your PC’s Pairy tray → Show connection info.';
 }
 const performanceMode = window.WinDockPerformance;
 let state = { tiles: [], running: [], verbs: [] };
@@ -77,7 +78,7 @@ function notify(message, error = false, warning = false) {
 }
 function report(error) {
   if (error.message === "unauthorized") return;
-  notify(error.message === "Failed to fetch" ? "Connection lost. Check that WinDock is running on your PC." : error.message, true);
+  notify(error.message === "Failed to fetch" ? "Connection lost. Check that Pairy is running on your PC." : error.message, true);
 }
 function captureActive() { return ["starting", "recording", "stopping"].includes(captureState.phase); }
 function captureTime() {
@@ -99,7 +100,7 @@ function paintCapture() {
   // Only the Windows host has a tray to stop a recording from.
   const tray = state.platform === "windows";
   $("capture-tray-tip").hidden = !tray;
-  $("capture-status").textContent = !online ? "PC disconnected. Any recording continues on the PC. " + (tray ? "Reconnect or stop from its tray menu." : "Reconnect to stop it, or it stops after 60 minutes.") : captureState.error || (!captureState.available ? "Screen capture needs an updated WinDock on your PC." : active ? "Recording your main monitor. Stop to save the video." : "Screenshots → Pictures / WinDock. Recordings → Videos / WinDock.");
+  $("capture-status").textContent = !online ? "PC disconnected. Any recording continues on the PC. " + (tray ? "Reconnect or stop from its tray menu." : "Reconnect to stop it, or it stops after 60 minutes.") : captureState.error || (!captureState.available ? "Screen capture needs an updated Pairy on your PC." : active ? "Recording your main monitor. Stop to save the video." : "Screenshots → Pictures / WinDock. Recordings → Videos / WinDock.");
   const last = captureState.lastCapture;
   $("capture-file").hidden = !last;
   $("capture-file").textContent = last ? "Last saved: " + last.path : "";
@@ -277,8 +278,8 @@ async function refresh() {
 }
 const powerActions = {
   lock: ["Lock your PC?", "Your computer will return to its lock screen.", "Lock PC"],
-  sleep: ["Put your PC to sleep?", "WinDock will disconnect until you wake your computer.", "Sleep"],
-  restart: ["Restart your PC?", "Save your work first. WinDock will disconnect while your computer restarts.", "Restart"],
+  sleep: ["Put your PC to sleep?", "Pairy will disconnect until you wake your computer.", "Sleep"],
+  restart: ["Restart your PC?", "Save your work first. Pairy will disconnect while your computer restarts.", "Restart"],
   shutdown: ["Shut down your PC?", "Save your work first. You’ll need to turn your computer back on to reconnect.", "Shut down"],
 };
 function confirmPower(verb) {
@@ -632,6 +633,8 @@ $("drawer-updates").addEventListener("click", () => updatesScreen.open());
 $("settings-updates").addEventListener("click", () => updatesScreen.open());
 $("drawer-settings").addEventListener("click", openSettings);
 $("drawer-apps").addEventListener("click", () => { $("drawer").close(); openPicker(); });
+const hubScreen = createHub({ api, notify, isPaired: () => paired && online });
+$("drawer-hub").addEventListener("click", () => { $("drawer").close(); hubScreen.open(); });
 const inputPad = createInputPad({ api, notify, WebSocketClass: DockWebSocket, storage: localStorage });
 $("quick-files").hidden = typeof window.WinDockAndroid?.openFiles !== "function";
 $("quick-files").addEventListener("click", () => { $("controls").close(); window.WinDockAndroid?.openFiles?.(); });
@@ -715,7 +718,7 @@ if (!nativeTransport && "serviceWorker" in navigator) {
 syncLayout();
 (async function boot() {
   try { await refresh(); showApp(); connect(); }
-  catch (error) { showPair(error.message === "unauthorized" ? "" : "Start WinDock on your PC, then connect with its PIN."); }
+  catch (error) { showPair(error.message === "unauthorized" ? "" : "Start Pairy on your PC, then connect with its PIN."); }
 })();
 // Refresh when returning to the dock. No background native polling while hidden.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && paired) refresh().then(connect).catch(report); });

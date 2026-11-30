@@ -25,6 +25,7 @@ import { createUpdateService } from "./src/updates.js";
 import { createSyncHub } from "./src/sync.js";
 import { createInputHub } from "./src/input-hub.js";
 import { createTransfers, transferError } from "./src/transfers.js";
+import { createHub } from "./src/hub.js";
 import { openReceiveDirectory, notifyTransfer } from "./src/transfer-desktop.js";
 import { createHash } from "node:crypto";
 import { validateSignature } from "./src/input.js";
@@ -190,6 +191,10 @@ export async function createApp({
     return [...apps, ...folders, ...links];
   }
 
+  // Pairy Hub: dashboard, AI sessions & approvals, Control Deck, automation and tools.
+  const hubFeatures = createHub({ storePath: configStore.path ? `${configStore.path}.hub.json` : null, provider, allowDestructive,
+    findApp: async (id) => (await installedApps()).find((app) => app.id === id) || null });
+
   async function dockState() {
     const [config, running] = await Promise.all([
       configStore.load(),
@@ -350,6 +355,8 @@ export async function createApp({
         });
       }
 
+      if (path.startsWith("/api/hub/") && await hubFeatures.handlePublic({ req, res, path, url, local, sendJson, readJsonBody })) return;
+
       if (!path.startsWith("/api/")) {
         const file = resolveStatic(path);
         if (!file) return sendJson(res, 403, { error: "forbidden" });
@@ -359,7 +366,7 @@ export async function createApp({
             "content-type": MIME[extname(file)] || "application/octet-stream",
             "content-length": body.length,
             "x-content-type-options": "nosniff",
-            "content-security-policy": `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ${req.socket.encrypted ? 'wss:' : 'ws:'}//${url.host}; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
+            "content-security-policy": `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' https: blob:; connect-src 'self' ${req.socket.encrypted ? 'wss:' : 'ws:'}//${url.host}; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
             "referrer-policy": "no-referrer",
           });
           return res.end(body);
@@ -394,6 +401,8 @@ export async function createApp({
           return sendJson(res,405,{error:"Unsupported transfer action."});
         } catch(error) { const safe=transferError(error); if (!res.destroyed) return sendJson(res,safe.status,{error:safe.message}); return; }
       }
+
+      if (await hubFeatures.handle({ req, res, path, url, sendJson, readJsonBody })) return;
 
       if (path === "/api/updates" && req.method === "GET") return sendJson(res, 200, updates.state());
       if (path === "/api/updates/check" && req.method === "POST") {
@@ -569,8 +578,8 @@ export async function createApp({
     }), 6 * 60 * 60000);
     renewalTimer.unref();
   }
-  server.on("close", () => { transferPromise?.then(t=>t.close()).catch(()=>{}); clearInterval(renewalTimer); managedServer?.close(); provider.capture?.dispose().catch(() => {}); provider.input?.dispose(); });
-  return { server, secureServer, managedServer, managed, hub, inputHub, provider, configStore, dockState, state, sessions, secureSessions, lockout };
+  server.on("close", () => { hubFeatures.approvals.clear(); transferPromise?.then(t=>t.close()).catch(()=>{}); clearInterval(renewalTimer); managedServer?.close(); provider.capture?.dispose().catch(() => {}); provider.input?.dispose(); });
+  return { server, secureServer, managedServer, managed, hub, hubFeatures, inputHub, provider, configStore, dockState, state, sessions, secureSessions, lockout };
 }
 
 export async function start({ port, securePort, managedPort, managedHttps = true, host = process.env.WINDOCK_HOST || "", discoveryPort = DISCOVERY_PORT, ...appOptions } = {}) {

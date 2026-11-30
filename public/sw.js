@@ -1,5 +1,5 @@
 /**
- * WinDock service worker.
+ * Pairy service worker.
  *
  * Purpose is installability and a fast, resilient shell — never stale control.
  *
@@ -9,7 +9,7 @@
  *    worse, replay a control action from cache. Neither is acceptable.
  */
 
-const VERSION = "windock-v37-media-artwork";
+const VERSION = "pairy-v1-hub";
 const SHELL = [
   "/",
   "/index.html",
@@ -36,6 +36,8 @@ const SHELL = [
   "/scenes.js",
   "/remote-keyboard.js",
   "/pc-clipboard.js",
+  "/hub.js",
+  "/hub.css",
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon-512.png",

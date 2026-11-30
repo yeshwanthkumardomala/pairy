@@ -1,0 +1,39 @@
+Pairy
+=====
+
+Pairy combines four MIT-licensed projects into one phone-and-PC app. Thank you to their authors.
+
+* WinDock — Copyright (c) 2026 Ali Saad — https://github.com/aliihsaad/WinDock
+  Pairy's base: Node.js PC host, secure QR pairing with a pinned per-PC certificate authority, USB
+  tethering, app dock, touchpad and keyboard, media, screen capture, Files & Media, Windows tray and
+  installer, Linux packages. WinDock's full commit history is preserved in this repository.
+
+* Tara — https://github.com/yeshwanthkumardomala/tara
+  WinDock-based fork and branding direction ("your PC, within reach").
+
+* Hubuddy — https://github.com/yeshwanthkumardomala/hubuddy
+  Features re-implemented in Pairy Hub: live PC stats dashboard, Claude Code session watcher, idle
+  dock/clock display, key chords, two-way quick actions.
+
+* PhoneBox — Copyright (c) 2026 Ersin KOÇ — https://github.com/ersinkoc/phonebox
+  Features re-implemented in Pairy Hub: AI coding sessions (Claude Code, Codex), Allow/Deny permission
+  prompts from the phone, Control Deck macros and key combinations, webhook values and notifications,
+  Home Assistant controls, GitHub CI status, weather, notes, checklist, focus timer, internet radio.
+  No PhoneBox source code is included; the features were written fresh for Pairy's stack.
+
+MIT License (applies to WinDock, PhoneBox and Pairy)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
